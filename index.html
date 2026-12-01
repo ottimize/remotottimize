@@ -507,7 +507,10 @@
 
             <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
               <button onclick="requestVideoRetry()" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-semibold transition flex items-center gap-1.5">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Solicitar Vídeo Novamente
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Reconectar Agora
+              </button>
+              <button onclick="toggleRelayAndReconnect()" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Alternar P2P / Relay
               </button>
               <button onclick="openTurnModal()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition flex items-center gap-1.5">
                 <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Firewall / TURN
@@ -530,6 +533,12 @@
               <button id="btnRetryDataChannel" onclick="requestVideoRetry()" title="Reconectar canal P2P" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
                 <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               </button>
+            </div>
+          </div>
+
+          <div id="chatMessages" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+            <div class="text-center text-[11px] text-slate-500 py-2">
+              Sessão iniciada. Mensagens são enviadas diretamente entre técnico e cliente.
             </div>
           </div>
 
@@ -1042,6 +1051,7 @@
     let dataRetryCount = 0;
     let videoRetryCount = 0;
     let autoRelayFallbackUsed = false;
+    let currentTechUseRelay = false;
     let sessionStartTime = null;
     let videoFitMode = 'contain';
 
@@ -1859,6 +1869,7 @@ try {
       currentRoomCode = rawCode.slice(0, 6);
       const formattedCode = `${currentRoomCode.slice(0,3)}-${currentRoomCode.slice(3,6)}`;
       const useRelay = forceRelayOverride !== null ? !!forceRelayOverride : !!turnSettings.forceRelay;
+      currentTechUseRelay = useRelay;
       addConnLog(`Conectando à sala ${formattedCode} (Modo Relay 443: ${useRelay ? 'ATIVADO' : 'AUTO'})...`, 'info');
 
       if (signalingMode === 'cloud' && !isRestrictedPreview()) {
@@ -1906,20 +1917,31 @@ try {
           }
           setCloudStatusUI('online', 'Nuvem WebRTC: Online');
           addConnLog(`Sinalização Nuvem OK (ID: ${techPeer.id.slice(0, 8)}). Abrindo canal com ${hostPeerId}...`, 'info');
-          const conn = techPeer.connect(hostPeerId, { reliable: true, serialization: 'json' });
+          const conn = techPeer.connect(hostPeerId, { reliable: true });
           activeDataConn = conn;
           setupPeerDataConnection(conn);
           scheduleDataChannelRetry(openDataChannelToHost);
 
-          // Se o firewall/pfSense travar o ICE em 'checking' por 9s sem falhar, força TURN Relay 443 automaticamente
+          // Fallback bidirecional automático: se travar em 9s, alterna entre AUTO (P2P+TURN) e RELAY (443)
           if (iceStallTimer) clearTimeout(iceStallTimer);
           iceStallTimer = setTimeout(() => {
             if (currentRole !== 'tech' || isDataChannelReady()) return;
-            if (!useRelay && !autoRelayFallbackUsed) {
+            if (!autoRelayFallbackUsed) {
               autoRelayFallbackUsed = true;
-              addConnLog("Canal P2P demorou mais de 9s (possível firewall/pfSense). Tentando via TURN Relay 443...", 'warn');
-              showToast("Conexão direta lenta/bloqueada. Tentando via TURN Relay 443...", "info");
-              connectAsTech(true);
+              const nextRelayMode = !useRelay;
+              addConnLog(
+                nextRelayMode
+                  ? "Canal P2P demorou mais de 9s (possível firewall/pfSense). Tentando via TURN Relay 443..."
+                  : "Modo Relay 443 demorou mais de 9s (TURN público pode estar lento). Tentando modo Automático (P2P + TURN)...",
+                'warn'
+              );
+              showToast(
+                nextRelayMode
+                  ? "Conexão direta bloqueada. Tentando via TURN Relay 443..."
+                  : "Relay 443 sem resposta. Tentando modo Automático (P2P + TURN)...",
+                "info"
+              );
+              connectAsTech(nextRelayMode);
             }
           }, 9000);
         };
@@ -1947,7 +1969,16 @@ try {
       document.getElementById('techToolbar').classList.remove('hidden');
       document.getElementById('techClickCapture').classList.remove('hidden');
       document.getElementById('quickMacrosContainer').classList.remove('hidden');
+      document.getElementById('videoPlaceholder').classList.remove('hidden');
       setTechTool('pointer');
+    };
+
+    window.toggleRelayAndReconnect = function() {
+      if (currentRole !== 'tech') return;
+      const nextMode = !currentTechUseRelay;
+      autoRelayFallbackUsed = true;
+      addConnLog(`Alternando manualmente para ${nextMode ? 'TURN Relay 443' : 'Modo Automático (P2P + TURN)'}...`, 'warn');
+      connectAsTech(nextMode);
     };
 
     window.requestVideoRetry = function() {
@@ -2202,10 +2233,6 @@ try {
 
     function attachRemoteStream(stream, statusLabel) {
       if (!stream) return;
-      if (videoRetryTimer) {
-        clearTimeout(videoRetryTimer);
-        videoRetryTimer = null;
-      }
       const videoEl = document.getElementById('remoteVideo');
       videoEl.muted = true;
       videoEl.playsInline = true;
@@ -2219,109 +2246,28 @@ try {
           setTimeout(() => videoEl.play().catch(() => {}), 300);
         });
       }
-      document.getElementById('videoPlaceholder').classList.add('hidden');
-      updateConnStatusUI(statusLabel, "emerald");
 
-      const updateMetaAndBounds = () => {
-        if (videoEl.videoWidth && videoEl.videoHeight) {
+      const revealVideoWhenReady = () => {
+        if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+          if (videoRetryTimer) {
+            clearTimeout(videoRetryTimer);
+            videoRetryTimer = null;
+          }
           document.getElementById('resVal').innerText = `${videoEl.videoWidth}x${videoEl.videoHeight}`;
+          document.getElementById('videoPlaceholder').classList.add('hidden');
+          updateConnStatusUI(statusLabel, "emerald");
+          syncVideoOverlayBounds();
         }
-        syncVideoOverlayBounds();
       };
 
-      videoEl.onloadedmetadata = updateMetaAndBounds;
-      videoEl.onloadeddata = updateMetaAndBounds;
-      videoEl.onplaying = updateMetaAndBounds;
-      videoEl.onresize = updateMetaAndBounds;
-      if (videoEl.readyState >= 1) updateMetaAndBounds();
-    }
-
-    // -------------------------------------------------------------
-    // 7. CANAL DE DADOS, MENSAGENS E FERRAMENTAS DO TÉCNICO
-    // -------------------------------------------------------------
-    function isDataChannelReady() {
-      return Boolean(
-        (activeDataConn && activeDataConn.open) ||
-        (nativeDataChannel && nativeDataChannel.readyState === 'open')
-      );
-    }
-
-    function sendDataMessage(obj) {
-      try {
-        if (activeDataConn && activeDataConn.open) {
-          activeDataConn.send(obj);
-          return true;
-        } else if (nativeDataChannel && nativeDataChannel.readyState === 'open') {
-          nativeDataChannel.send(JSON.stringify(obj));
-          return true;
-        }
-      } catch (e) {
-        console.error('Erro ao enviar mensagem P2P:', e);
-      }
-      return false;
-    }
-
-    function handleIncomingDataMessage(raw) {
-      let msg = raw;
-      if (typeof raw === 'string') {
-        try { msg = JSON.parse(raw); } catch (e) { return; }
-      }
-      if (!msg || typeof msg !== 'object') return;
-
-      if (msg.type === 'ping') {
-        const pongPayload = { type: 'pong', timestamp: msg.timestamp };
-        if (currentRole === 'host') {
-          pongPayload.bridgeOnline = !!isLocalBridgeOnline;
-        }
-        sendDataMessage(pongPayload);
-      } else if (msg.type === 'pong') {
-        const latency = Math.max(1, Date.now() - msg.timestamp);
-        const pingEl = document.getElementById('pingVal');
-        if (pingEl) pingEl.innerText = `${latency} ms`;
-        if (currentRole === 'tech' && typeof msg.bridgeOnline === 'boolean' && msg.bridgeOnline !== isRemoteBridgeOnline) {
-          isRemoteBridgeOnline = msg.bridgeOnline;
-          updateBridgeUI();
-          if (isRemoteBridgeOnline && activeTechTool !== 'draw') {
-            setTechTool('control');
-          }
-        }
-      } else if (msg.type === 'chat') {
-        appendChatMessage(msg.sender || 'Remoto', msg.text || '', msg.timestamp || '', false);
-      } else if (msg.type === 'pointer') {
-        renderVisualPing(msg.x, msg.y, msg.label);
-        playPingSound();
-      } else if (msg.type === 'draw') {
-        drawSegmentOnCanvas(msg.x1, msg.y1, msg.x2, msg.y2);
-      } else if (msg.type === 'clear_draw') {
-        clearRemoteDrawings(false);
-      } else if (msg.type === 'bridge_status') {
-        isRemoteBridgeOnline = !!msg.online;
-        updateBridgeUI();
-        if (currentRole === 'tech') {
-          if (isRemoteBridgeOnline && activeTechTool !== 'draw') {
-            setTechTool('control');
-          }
-          showToast(
-            isRemoteBridgeOnline
-              ? "Cliente ativou o Controle Real! Mouse e Teclado liberados."
-              : "Controle Real desativado no cliente.",
-            isRemoteBridgeOnline ? "success" : "info"
-          );
-        }
-      } else if (msg.type === 'remote_input' && currentRole === 'host') {
-        forwardCommandToLocalBridge(msg.cmd);
-      } else if (msg.type === 'request_bridge_status' && currentRole === 'host') {
-        checkLocalBridgeNow(true);
-      } else if (msg.type === 'tech_ready' && currentRole === 'host') {
-        checkLocalBridgeNow(true);
-        if (activeDataConn && activeDataConn.peer && !activeMediaCall) {
-          sendHostVideoToTech(activeDataConn.peer);
-        }
-      } else if (msg.type === 'request_video' && currentRole === 'host') {
-        if (activeDataConn && activeDataConn.peer) {
-          addConnLog("Técnico solicitou reenvio de vídeo. Reenviando...", 'info');
-          sendHostVideoToTech(activeDataConn.peer);
-        }
+      videoEl.onloadedmetadata = revealVideoWhenReady;
+      videoEl.onloadeddata = revealVideoWhenReady;
+      videoEl.onplaying = revealVideoWhenReady;
+      videoEl.onresize = revealVideoWhenReady;
+      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+        revealVideoWhenReady();
+      } else {
+        updateConnStatusUI("Aguardando imagem do vídeo...", "amber");
       }
     }
 
