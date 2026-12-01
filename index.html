@@ -1991,7 +1991,7 @@ try {
       if (!dot || !txt) return;
       if (state === 'online') {
         dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
-        txt.innerText = customText || "Nuvem WebRTC: Online";
+        txt.innerText = customText || "Nuvem Ottimize: Online";
       } else if (state === 'connecting') {
         dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
         txt.innerText = customText || "Conectando Nuvem...";
@@ -2035,7 +2035,7 @@ try {
           if (peer !== currentPeer) return;
           clearPeerTimers();
           peerRetryCount = 0;
-          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+          setCloudStatusUI('online', 'Nuvem Ottimize: Online');
         });
 
         currentPeer.on('connection', (conn) => {
@@ -2129,7 +2129,7 @@ try {
         if (hostLabel) hostLabel.innerText = "Conexão: P2P Direto";
         peerRetryCount = 0;
         if (peer && !peer.destroyed && peer.open && !peer.disconnected) {
-          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+          setCloudStatusUI('online', 'Nuvem Ottimize: Online');
         } else if (peer && !peer.destroyed && peer.disconnected) {
           setCloudStatusUI('connecting', 'Reconectando Nuvem...');
           try { peer.reconnect(); } catch (e) { initPeerCloud(); }
@@ -2163,7 +2163,7 @@ try {
 
           hostPeer.on('open', () => {
             if (peer !== hostPeer) return;
-            setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+            setCloudStatusUI('online', 'Nuvem Ottimize: Online');
             addConnLog(`Sala ${generatedClientCode} pronta para conexão P2P direta.`, 'ok');
             showToast(`Sala ${generatedClientCode} pronta! Aguardando técnico...`, "success");
           });
@@ -2347,7 +2347,7 @@ try {
         const openDataChannelToHost = () => {
           if (peer !== techPeer || techPeer.destroyed) return;
           if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
-          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+          setCloudStatusUI('online', 'Nuvem Ottimize: Online');
           addConnLog(`Sinalização Nuvem OK (ID: ${techPeer.id.slice(0, 8)}). Abrindo canal com ${hostPeerId}...`, 'info');
           const conn = techPeer.connect(hostPeerId, { reliable: true, serialization: 'json' });
           activeDataConn = conn;
