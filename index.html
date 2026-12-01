@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AcessoWeb Remoto — Suporte WebRTC no Navegador</title>
+  <title>Acesso Remoto - Ottimize Tecnologia</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s);"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Jura:wght@500;600;700&family=Michroma&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -56,6 +56,47 @@
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Animação de flutuação suave da logo no cabeçalho */
+    @keyframes logoFloat {
+      0%, 100% {
+        transform: translateY(0px) rotate(0deg);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 0px rgba(56, 189, 248, 0);
+      }
+      50% {
+        transform: translateY(-4px) rotate(1.5deg);
+        box-shadow: 0 12px 22px rgba(0, 0, 0, 0.7), 0 0 14px rgba(56, 189, 248, 0.35);
+      }
+    }
+    .logo-float {
+      animation: logoFloat 3.2s ease-in-out infinite;
+      will-change: transform, box-shadow;
+      transition: transform 0.25s ease;
+    }
+    .logo-float:hover {
+      animation-play-state: paused;
+      transform: scale(1.06);
+    }
+
+    /* Ajustes para Modo Tela Cheia (Fullscreen) */
+    #videoStageContainer:fullscreen,
+    #videoStageContainer:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+      border-radius: 0 !important;
+      border: none !important;
+      background-color: #000000 !important;
+    }
+    #videoStageContainer:fullscreen #remoteVideo,
+    #videoStageContainer:-webkit-full-screen #remoteVideo {
+      max-height: 100vh !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    #videoStageContainer:fullscreen #exitFullscreenBtn,
+    #videoStageContainer:-webkit-full-screen #exitFullscreenBtn {
+      display: flex !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-sky-500/30">
@@ -66,13 +107,42 @@
   <!-- HEADER -->
   <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-          <i data-lucide="monitor-smartphone" class="w-5 h-5 text-white"></i>
+      <div class="flex items-center gap-3.5">
+        <!-- Logo original OTTIMIZE com efeito flutuante e fallback vetorial -->
+        <div class="logo-float w-16 h-16 rounded-xl bg-black border border-slate-800 flex items-center justify-center overflow-hidden shadow-lg shadow-black/50 shrink-0 cursor-pointer" title="OTTIMIZE — Soluções em TI">
+          <img
+            src="Ottimize.jpg"
+            alt="OTTIMIZE Soluções em TI"
+            class="w-full h-full object-contain"
+            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+          />
+          <svg class="hidden w-full h-full" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="OTTIMIZE Soluções em TI">
+            <rect width="120" height="120" fill="#000000" />
+            <!-- Monitor arredondado -->
+            <rect x="33" y="16" width="54" height="40" rx="8.5" stroke="#FFFFFF" stroke-width="5.2" />
+            <rect x="39.5" y="22.5" width="41" height="27" rx="3.5" fill="#FFFFFF" />
+            <!-- Cursor preto -->
+            <path d="M45 26L62 32.5L56.2 35.1L62.8 41.7A2 2 0 0 1 60 44.5L53.4 37.9L50.8 43.7Z" fill="#000000" />
+            <!-- Base do monitor -->
+            <rect x="51" y="61.5" width="18" height="4.2" rx="2.1" fill="#FFFFFF" />
+            <!-- Texto interno original da logo -->
+            <text x="60" y="88" text-anchor="middle" fill="#FFFFFF" font-family="'Michroma', sans-serif" font-size="14.5" letter-spacing="0.8">OTTIMIZE</text>
+            <text x="60" y="103" text-anchor="middle" fill="#E2E8F0" font-family="'Jura', sans-serif" font-weight="600" font-size="7.6" letter-spacing="1.6">SOLUÇÕES EM TI</text>
+          </svg>
         </div>
+        <!-- Título e subtítulo ao lado da logo -->
         <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">AcessoWeb Remoto</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">Suporte Remoto P2P Direto no Navegador</p>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-white leading-tight tracking-tight">
+              Acesso Remoto - Ottimize Tecnologia
+            </h1>
+            <span id="headerPortalBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Cliente
+            </span>
+          </div>
+          <p id="headerSubtitle" class="text-xs text-slate-400 font-medium mt-0.5">
+            Suporte Remoto Direto no Navegador
+          </p>
         </div>
       </div>
 
@@ -83,14 +153,27 @@
           <span id="signalingStatusText">Conectando...</span>
         </button>
 
-        <!-- Botão Ativador Rápido (Sem Python) -->
-        <button onclick="toggleModal('modalControlBridge', true)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
+        <!-- Botão Ativador Rápido (Visível na Área do Cliente) -->
+        <button onclick="toggleModal('modalControlBridge', true)" class="client-only-ui flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
           <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i>
           <span>Controle Real (1 Clique)</span>
         </button>
 
-        <!-- Botão Modos -->
-        <button onclick="toggleModal('modalModeSelect', true)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
+        <!-- Botão Copiar Link do Cliente (Visível na Área do Técnico) -->
+        <button onclick="copyPortalLink('cliente')" title="Copiar link exclusivo para enviar ao cliente" class="tech-only-ui hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Link do Cliente</span>
+        </button>
+
+        <!-- Botão Firewall / TURN (pfSense) -->
+        <button onclick="openTurnModal()" title="Configurar TURN para pfSense / Firewall restrito" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Firewall / TURN</span>
+          <span id="turnRelayBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-500/30 text-[10px] font-bold">443</span>
+        </button>
+
+        <!-- Botão Modos (Visível na Área do Técnico) -->
+        <button onclick="toggleModal('modalModeSelect', true)" class="tech-only-ui hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
           <span class="hidden sm:inline">Modos de Conexão</span>
         </button>
@@ -104,44 +187,134 @@
     <!-- ==================== HOME SCREEN ==================== -->
     <section id="homeScreen" class="space-y-6">
 
-      <!-- Banner de Teste Rápido -->
-      <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-        <div class="flex items-start gap-3">
-          <div class="p-2 rounded-xl bg-sky-500/10 text-sky-400 shrink-0 mt-0.5">
-            <i data-lucide="zap" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h2 class="text-sm font-semibold text-white">Pronto para conectar em segundos</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Use a Nuvem WebRTC para acessar clientes pela internet ou teste agora mesmo com a Demo Integrada.</p>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button onclick="startIntegratedLoopbackDemo()" class="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-            <i data-lucide="play-circle" class="w-4 h-4"></i> Testar Demo Integrada
+      <!-- Seletor de Perfil (Ocultado automaticamente se aberto com ?modo=cliente ou ?modo=tecnico) -->
+      <div id="portalSwitcherBar" class="max-w-xl mx-auto">
+        <div class="p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 grid grid-cols-2 gap-1.5 shadow-lg">
+          <button id="tabBtnClient" onclick="setActivePortal('cliente')" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+            <i data-lucide="monitor" class="w-4 h-4"></i>
+            Área do Cliente
           </button>
-          <button onclick="switchToSignalingMode('local')" class="px-3 py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-            <i data-lucide="app-window" class="w-4 h-4"></i> Modo Local (2 Abas)
-          </button>
-          <button onclick="toggleModal('modalManualSDP', true)" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-            <i data-lucide="code-2" class="w-4 h-4 text-sky-400"></i> Conexão SDP Manual
+          <button id="tabBtnTech" onclick="setActivePortal('tecnico')" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/70">
+            <i data-lucide="headset" class="w-4 h-4"></i>
+            Área do Técnico
           </button>
         </div>
       </div>
 
-      <!-- Grid Principal: Técnico vs Cliente -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- ==================== ÁREA EXCLUSIVA DO CLIENTE ==================== -->
+      <div id="clientPortalView" class="max-w-2xl mx-auto space-y-5">
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-6 sm:p-7 flex flex-col justify-between shadow-2xl">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-semibold border border-emerald-500/20">
+                <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Portal do Cliente
+              </span>
+              <span id="hostModeLabel" class="text-[11px] text-slate-500 font-medium">Sinalização: PeerJS Nuvem</span>
+            </div>
 
-        <!-- CARD TÉCNICO -->
-        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-6 flex flex-col justify-between shadow-xl">
+            <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">Receber Suporte Remoto</h2>
+            <p class="text-sm text-slate-400 mb-6">
+              Informe o código abaixo ao técnico da Ottimize e clique em <strong>Compartilhar Tela Real</strong>.
+            </p>
+
+            <!-- Código Gerado -->
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 sm:p-5 flex items-center justify-between mb-5">
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Seu Código de Acesso</p>
+                <p id="clientCodeDisplay" class="text-3xl sm:text-4xl font-mono font-extrabold tracking-[0.2em] text-emerald-400 mt-1">--- ---</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="copyClientCode()" title="Copiar código" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                </button>
+                <button onclick="regenerateClientCode()" title="Gerar novo código" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Botão Principal de Compartilhamento -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+              <button onclick="startHostSharing(false)" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                <i data-lucide="screen-share" class="w-4 h-4"></i>
+                Compartilhar Tela Real
+              </button>
+              <button onclick="startHostSharing(true)" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                Tela Simulada (Teste)
+              </button>
+            </div>
+
+            <!-- Caixa Simples de Controle Real (Sem Instalar Nada) -->
+            <div class="rounded-xl bg-slate-950/90 border border-emerald-500/25 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-2.5">
+                <div id="homeBridgeIcon" class="p-2 rounded-lg bg-emerald-500/15 text-emerald-400 shrink-0">
+                  <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <p class="text-xs font-bold text-white">Permitir Controle de Mouse/Teclado</p>
+                    <span id="homeBridgeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold">Opcional</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Sem instalar nada! Baixe e dê 2 cliques no ativador rápido (Windows).</p>
+                </div>
+              </div>
+              <button onclick="downloadWindowsBridge()" class="shrink-0 w-full sm:w-auto px-3.5 py-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                Baixar Ativador (.bat)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aviso de Segurança para o Cliente -->
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/80 p-3.5 flex items-center justify-center gap-2 text-xs text-slate-400">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+          <span>Conexão criptografada ponta a ponta. Você pode encerrar o acesso a qualquer momento.</span>
+        </div>
+      </div>
+
+      <!-- ==================== ÁREA EXCLUSIVA DO TÉCNICO ==================== -->
+      <div id="techPortalView" class="hidden max-w-3xl mx-auto space-y-5">
+
+        <!-- Banner de Ferramentas do Técnico -->
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div class="p-2 rounded-xl bg-sky-500/10 text-sky-400 shrink-0 mt-0.5">
+              <i data-lucide="zap" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-semibold text-white">Painel do Técnico — Acesso Rápido</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Envie o link exclusivo do cliente ou use os modos de diagnóstico abaixo.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="copyPortalLink('cliente')" class="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="link" class="w-3.5 h-3.5"></i> Copiar Link Cliente
+            </button>
+            <button onclick="startIntegratedLoopbackDemo()" class="px-3 py-2 bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="play-circle" class="w-3.5 h-3.5"></i> Demo Integrada
+            </button>
+            <button onclick="switchToSignalingMode('local')" class="px-3 py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="app-window" class="w-3.5 h-3.5"></i> 2 Abas
+            </button>
+            <button onclick="toggleModal('modalManualSDP', true)" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="code-2" class="w-3.5 h-3.5 text-sky-400"></i> SDP Manual
+            </button>
+          </div>
+        </div>
+
+        <!-- CARD PRINCIPAL DO TÉCNICO -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-6 sm:p-7 flex flex-col justify-between shadow-2xl">
           <div>
             <div class="flex items-center justify-between mb-4">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-xs font-semibold border border-sky-500/20">
-                <i data-lucide="headset" class="w-3.5 h-3.5"></i> Modo Técnico
+                <i data-lucide="headset" class="w-3.5 h-3.5"></i> Console do Técnico
               </span>
               <span id="techModeLabel" class="text-[11px] text-slate-500 font-medium">Sinalização: PeerJS Nuvem</span>
             </div>
 
-            <h2 class="text-xl font-bold text-white mb-2">Acessar Computador do Cliente</h2>
+            <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">Acessar Computador do Cliente</h2>
             <p class="text-sm text-slate-400 mb-6">
               Digite o código de 6 dígitos informado pelo cliente para visualizar a tela em tempo real, usar o ponteiro guia, desenhar ou controlar mouse e teclado.
             </p>
@@ -156,7 +329,8 @@
                   type="text"
                   maxlength="7"
                   placeholder="Ex: 482-910"
-                  class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 text-center text-2xl font-mono font-bold tracking-[0.25em] text-white placeholder-slate-600 outline-none transition"
+                  onkeydown="if(event.key==='Enter') connectAsTech()"
+                  class="w-full px-4 py-4 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 text-center text-3xl font-mono font-bold tracking-[0.25em] text-white placeholder-slate-600 outline-none transition"
                 />
               </div>
 
@@ -168,84 +342,30 @@
           </div>
 
           <div class="mt-6 pt-4 border-t border-slate-800/80 grid grid-cols-3 gap-2 text-center">
-            <div class="p-2 rounded-lg bg-slate-950/60 border border-slate-800/60">
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
               <i data-lucide="mouse-pointer-2" class="w-4 h-4 text-emerald-400 mx-auto mb-1"></i>
               <p class="text-[11px] text-slate-400">Controle Real</p>
             </div>
-            <div class="p-2 rounded-lg bg-slate-950/60 border border-slate-800/60">
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
               <i data-lucide="pen-tool" class="w-4 h-4 text-amber-400 mx-auto mb-1"></i>
               <p class="text-[11px] text-slate-400">Desenho Livre</p>
             </div>
-            <div class="p-2 rounded-lg bg-slate-950/60 border border-slate-800/60">
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
               <i data-lucide="message-square" class="w-4 h-4 text-sky-400 mx-auto mb-1"></i>
               <p class="text-[11px] text-slate-400">Chat P2P</p>
             </div>
           </div>
         </div>
 
-        <!-- CARD CLIENTE -->
-        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-6 flex flex-col justify-between shadow-xl">
-          <div>
-            <div class="flex items-center justify-between mb-4">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-semibold border border-emerald-500/20">
-                <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Modo Cliente
-              </span>
-              <span id="hostModeLabel" class="text-[11px] text-slate-500 font-medium">Sinalização: PeerJS Nuvem</span>
-            </div>
-
-            <h2 class="text-xl font-bold text-white mb-2">Receber Suporte Remoto</h2>
-            <p class="text-sm text-slate-400 mb-5">
-              Informe o código abaixo ao técnico e clique em compartilhar tela.
-            </p>
-
-            <!-- Código Gerado -->
-            <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 flex items-center justify-between mb-4">
-              <div>
-                <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Seu Código de Acesso</p>
-                <p id="clientCodeDisplay" class="text-3xl font-mono font-extrabold tracking-[0.2em] text-emerald-400 mt-1">--- ---</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <button onclick="copyClientCode()" title="Copiar código" class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
-                  <i data-lucide="copy" class="w-4 h-4"></i>
-                </button>
-                <button onclick="regenerateClientCode()" title="Gerar novo código" class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
-                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                </button>
-              </div>
-            </div>
-
-            <!-- Botões de Compartilhamento -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-              <button onclick="startHostSharing(false)" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
-                <i data-lucide="screen-share" class="w-4 h-4"></i>
-                Compartilhar Tela Real
-              </button>
-              <button onclick="startHostSharing(true)" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm transition flex items-center justify-center gap-2">
-                <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
-                Tela Simulada (Demo)
-              </button>
-            </div>
-
-            <!-- Caixa Simples de Controle Real (Sem Instalar Nada) -->
-            <div class="rounded-xl bg-slate-950/90 border border-emerald-500/25 p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div class="flex items-start gap-2.5">
-                <div id="homeBridgeIcon" class="p-2 rounded-lg bg-emerald-500/15 text-emerald-400 shrink-0">
-                  <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
-                </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <p class="text-xs font-bold text-white">Permitir Controle de Mouse/Teclado</p>
-                    <span id="homeBridgeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold">Opcional</span>
-                  </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">Sem instalar nada! Baixe e dê 2 cliques no ativador rápido (Windows).</p>
-                </div>
-              </div>
-              <button onclick="downloadWindowsBridge()" class="shrink-0 w-full sm:w-auto px-3 py-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                Baixar Ativador (.bat)
-              </button>
-            </div>
+        <!-- Links Diretos para Compartilhamento -->
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/80 p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <i data-lucide="external-link" class="w-4 h-4 text-sky-400 shrink-0"></i>
+            <span>Links diretos: <code class="text-emerald-300">?modo=cliente</code> (só cliente) e <code class="text-sky-300">?modo=tecnico</code> (só técnico).</span>
           </div>
+          <button onclick="copyPortalLink('tecnico')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-[11px] font-semibold transition">
+            Copiar Link Técnico
+          </button>
         </div>
       </div>
     </section>
@@ -321,6 +441,9 @@
           <button onclick="toggleVideoFit()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
             <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> <span id="fitModeText">Ajustar</span>
           </button>
+          <button id="btnFullscreen" onclick="toggleFullscreen()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
+            <i data-lucide="expand" class="w-3.5 h-3.5 text-emerald-400"></i> <span id="fullscreenBtnText">Tela Cheia</span>
+          </button>
           <button onclick="captureScreenshot()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
             <i data-lucide="camera" class="w-3.5 h-3.5 text-sky-400"></i> Print (PNG)
           </button>
@@ -331,8 +454,13 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
         <!-- STAGE DE VÍDEO (9 colunas) -->
-        <div class="lg:col-span-9 rounded-2xl bg-black border border-slate-800 overflow-hidden relative min-h-[360px] sm:min-h-[520px] flex items-center justify-center">
+        <div id="videoStageContainer" class="lg:col-span-9 rounded-2xl bg-black border border-slate-800 overflow-hidden relative min-h-[360px] sm:min-h-[520px] flex items-center justify-center">
           <video id="remoteVideo" autoplay playsinline muted class="w-full h-full max-h-[70vh] object-contain select-none"></video>
+
+          <!-- Botão flutuante para sair da Tela Cheia -->
+          <button id="exitFullscreenBtn" onclick="toggleFullscreen()" class="hidden absolute top-4 right-4 z-50 px-3 py-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 text-white text-xs font-semibold border border-slate-700 shadow-lg backdrop-blur-md items-center gap-1.5 transition">
+            <i data-lucide="minimize-2" class="w-3.5 h-3.5 text-rose-400"></i> Sair da Tela Cheia
+          </button>
 
           <!-- Canvas de Desenho Livre -->
           <canvas id="drawCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
@@ -343,42 +471,45 @@
           <!-- Camada de Pings Visuais -->
           <div id="pingLayer" class="absolute inset-0 pointer-events-none z-40 overflow-hidden"></div>
 
-          <!-- Placeholder de Aguardando Vídeo -->
-          <div id="videoPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 z-10 p-6 text-center">
-            <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-4">
-              <i data-lucide="loader-2" class="w-7 h-7 text-sky-400 animate-spin"></i>
-            </div>
-            <h3 class="text-base font-bold text-white">Estabelecendo transmissão de tela...</h3>
-            <p class="text-xs text-slate-400 mt-1 max-w-sm">Aguardando a conexão WebRTC com a outra ponta. Verifique se o código foi digitado corretamente.</p>
-          </div>
-
-          <!-- Overlay quando está no Modo Cliente -->
-          <div id="hostPreviewOverlay" class="hidden absolute inset-0 bg-slate-950/92 z-20 flex flex-col items-center justify-center p-6 text-center">
+          <!-- Overlay do Cliente (Host) -->
+          <div id="hostPreviewOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 z-15 p-6 text-center">
             <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-4">
               <i data-lucide="radio" class="w-8 h-8 text-emerald-400 animate-pulse"></i>
             </div>
             <h3 class="text-lg font-bold text-white">Sua tela está sendo compartilhada</h3>
             <p class="text-xs text-slate-400 mt-1 max-w-md">
-              Mantenha esta aba aberta. Os alertas visuais do técnico aparecerão aqui e o chat lateral está ativo.
+              Mantenha esta aba aberta durante o atendimento. Você pode encerrar a transmissão a qualquer momento.
             </p>
-
-            <!-- Status do Ativador Rápido no Modo Cliente -->
-            <div id="hostBridgeCard" class="mt-5 p-4 rounded-xl bg-slate-900 border border-slate-800 max-w-md w-full text-left">
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-xs font-bold text-white flex items-center gap-1.5">
-                  <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-emerald-400"></i>
-                  Controle de Mouse e Teclado
-                </span>
-                <span id="hostBridgeStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  Aguardando Ativador
-                </span>
+            <div class="mt-4 p-3.5 rounded-xl bg-slate-900 border border-slate-800 max-w-md w-full flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div class="text-left">
+                <span id="hostBridgeStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Aguardando Ativador</span>
+                <p id="hostBridgeDesc" class="text-[11px] text-slate-400 mt-1">Se o técnico precisar mexer no mouse/teclado, baixe e execute o Ativador Rápido.</p>
               </div>
-              <p id="hostBridgeDesc" class="text-[11px] text-slate-400 mb-3">
-                Quer deixar o técnico mexer no seu mouse? Clique abaixo para baixar o ativador rápido (sem instalar nada) e dê 2 cliques nele.
-              </p>
-              <button onclick="downloadWindowsBridge()" class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                Baixar Ativador Rápido (AtivarControleRemoto.bat)
+              <button onclick="downloadWindowsBridge()" class="shrink-0 px-3 py-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Ativador (.bat)
+              </button>
+            </div>
+          </div>
+
+          <!-- Placeholder de Aguardando Vídeo -->
+          <div id="videoPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/95 z-10 p-6 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-3">
+              <i data-lucide="loader-2" class="w-7 h-7 text-sky-400 animate-spin"></i>
+            </div>
+            <h3 class="text-base font-bold text-white">Estabelecendo transmissão de tela...</h3>
+            <p class="text-xs text-slate-400 mt-1 max-w-sm">Aguardando a negociação WebRTC (P2P / TURN 443) com a outra ponta.</p>
+
+            <!-- Log de Diagnóstico ao Vivo -->
+            <div id="liveConnLog" class="mt-4 w-full max-w-md max-h-36 overflow-y-auto text-left bg-slate-900/90 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-slate-300 space-y-1">
+              <p class="text-slate-500">Iniciando diagnóstico da sessão...</p>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <button onclick="requestVideoRetry()" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Solicitar Vídeo Novamente
+              </button>
+              <button onclick="openTurnModal()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Firewall / TURN
               </button>
             </div>
           </div>
@@ -530,17 +661,376 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: FIREWALL / PFSENSE (TURN 443) ==================== -->
+  <div id="modalTurnConfig" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-amber-400"></i>
+          Firewall / pfSense — Configuração TURN (Porta 443)
+        </h3>
+        <button onclick="toggleModal('modalTurnConfig', false)" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        O <strong>pfSense</strong> utiliza <em>NAT Simétrico</em> por padrão (portas UDP aleatórias) e frequentemente bloqueia P2P direto. Para atravessar o pfSense sem abrir portas no cliente, o WebRTC precisa de um servidor <strong>TURN sobre TCP/TLS (porta 443)</strong>.
+      </p>
+
+      <!-- Toggle Forçar Relay -->
+      <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-950 border border-amber-500/30 cursor-pointer">
+        <input id="chkForceTurnRelay" type="checkbox" class="mt-0.5 w-4 h-4 accent-amber-500 rounded" />
+        <div>
+          <p class="text-xs font-bold text-amber-300">Forçar Modo Relay (Recomendado para pfSense / Firewall Restrito)</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Ignora tentativas UDP bloqueadas e força todo o tráfego via TURN (porta 443/80), acelerando a conexão.</p>
+        </div>
+      </label>
+
+      <!-- Servidor TURN Próprio (Opcional) -->
+      <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold text-white">Servidor TURN Próprio (Opcional — Coturn / Metered / Twilio)</p>
+          <span class="text-[10px] text-emerald-400 font-semibold">TURN Público 443 já ativo</span>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          O site já vem com servidores TURN públicos (TCP/TLS 443). Para uso corporativo intenso sem limite de banda, informe abaixo seu próprio servidor TURN (ex.: Metered gratuito ou Coturn em VPS):
+        </p>
+        <div class="space-y-2">
+          <input id="inputTurnUrl" type="text" placeholder="Ex: turns:global.relay.metered.ca:443?transport=tcp" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder-slate-500 outline-none focus:border-sky-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="inputTurnUser" type="text" placeholder="Usuário TURN" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder-slate-500 outline-none focus:border-sky-500" />
+            <input id="inputTurnPass" type="password" placeholder="Credencial / Senha TURN" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder-slate-500 outline-none focus:border-sky-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Resultado do Diagnóstico ICE/TURN -->
+      <div id="turnDiagBox" class="hidden p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 space-y-1"></div>
+
+      <!-- Dica rápida para quem administra o pfSense -->
+      <div class="p-3 rounded-xl bg-sky-950/30 border border-sky-500/20 text-[11px] text-slate-300 space-y-1">
+        <p class="font-bold text-sky-300">Dica para Administradores de pfSense (Opcional):</p>
+        <p>• Se quiser permitir P2P direto mais rápido no pfSense: vá em <strong>Firewall &gt; NAT &gt; Outbound</strong>, ative <em>Hybrid Outbound NAT</em> e crie uma regra para a LAN com <strong>Static Port</strong> marcado (UDP).</p>
+        <p>• Garanta também que o proxy/firewall libere saída <strong>TCP 443</strong> (WebSockets <code class="text-sky-300">wss://0.peerjs.com</code> e TURN TLS).</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button onclick="saveTurnSettings()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="save" class="w-4 h-4"></i> Salvar e Aplicar
+        </button>
+        <button onclick="testTurnConnectivity()" class="py-2.5 px-4 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="activity" class="w-4 h-4"></i> Testar Firewall/TURN
+        </button>
+        <button onclick="toggleModal('modalTurnConfig', false)" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== SCRIPT PRINCIPAL ==================== -->
   <script>
     // -------------------------------------------------------------
-    // 1. ESTADO GLOBAL E CONFIGURAÇÃO
+    // 0. SEPARAÇÃO DE PORTAIS (CLIENTE vs TÉCNICO)
     // -------------------------------------------------------------
-    const rtcIceConfig = {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' }
-      ]
+    let activePortal = 'cliente'; // 'cliente' | 'tecnico'
+    let isPortalLockedByUrl = false;
+
+    function detectInitialPortalFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const rawMode = (params.get('modo') || params.get('perfil') || window.location.hash.replace('#', '') || '').toLowerCase().trim();
+        if (rawMode === 'tecnico' || rawMode === 'tech') {
+          isPortalLockedByUrl = true;
+          return 'tecnico';
+        }
+        if (rawMode === 'cliente' || rawMode === 'client') {
+          isPortalLockedByUrl = true;
+          return 'cliente';
+        }
+      } catch (e) {}
+      isPortalLockedByUrl = false;
+      return 'cliente';
+    }
+
+    window.setActivePortal = function(portal) {
+      activePortal = portal === 'tecnico' ? 'tecnico' : 'cliente';
+      const isTech = activePortal === 'tecnico';
+
+      const clientView = document.getElementById('clientPortalView');
+      const techView = document.getElementById('techPortalView');
+      const switcher = document.getElementById('portalSwitcherBar');
+      const tabClient = document.getElementById('tabBtnClient');
+      const tabTech = document.getElementById('tabBtnTech');
+      const headerBadge = document.getElementById('headerPortalBadge');
+      const headerSub = document.getElementById('headerSubtitle');
+
+      if (clientView) clientView.classList.toggle('hidden', isTech);
+      if (techView) techView.classList.toggle('hidden', !isTech);
+
+      // Se a URL definiu ?modo=cliente ou ?modo=tecnico, esconde o alternador para manter a separação total
+      if (switcher) switcher.classList.toggle('hidden', isPortalLockedByUrl);
+
+      if (tabClient && tabTech) {
+        if (isTech) {
+          tabTech.className = "py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-sky-600 text-white shadow-md shadow-sky-600/20";
+          tabClient.className = "py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/70";
+        } else {
+          tabClient.className = "py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-md shadow-emerald-600/20";
+          tabTech.className = "py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/70";
+        }
+      }
+
+      // Alterna botões do cabeçalho conforme o perfil ativo
+      document.querySelectorAll('.tech-only-ui').forEach(el => el.classList.toggle('hidden', !isTech));
+      document.querySelectorAll('.client-only-ui').forEach(el => el.classList.toggle('hidden', isTech));
+
+      if (headerBadge) {
+        if (isTech) {
+          headerBadge.innerText = "Técnico";
+          headerBadge.className = "hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30";
+        } else {
+          headerBadge.innerText = "Cliente";
+          headerBadge.className = "hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        }
+      }
+
+      if (headerSub) {
+        headerSub.innerText = isTech
+          ? "Console do Técnico — Acesso Remoto Web"
+          : "Portal do Cliente — Suporte Remoto Direto no Navegador";
+      }
+
+      document.title = isTech
+        ? "Área do Técnico — Acesso Remoto Ottimize"
+        : "Área do Cliente — Acesso Remoto Ottimize";
+    };
+
+    window.copyPortalLink = function(targetMode) {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      const url = `${base}?modo=${targetMode}`;
+      const temp = document.createElement('textarea');
+      temp.value = url;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(
+          targetMode === 'cliente'
+            ? "Link exclusivo do CLIENTE copiado! Envie para o cliente."
+            : "Link exclusivo do TÉCNICO copiado!",
+          "success"
+        );
+      } catch (e) {
+        showToast("Link: " + url, "info");
+      }
+      document.body.removeChild(temp);
+    };
+
+    // -------------------------------------------------------------
+    // 1. ESTADO GLOBAL E CONFIGURAÇÃO (STUN + TURN 443 PARA PFSENSE)
+    // -------------------------------------------------------------
+    const TURN_STORAGE_KEY = 'ottimize_turn_config_v1';
+
+    let turnSettings = {
+      forceRelay: false,
+      customUrl: '',
+      customUser: '',
+      customPass: ''
+    };
+
+    function loadTurnSettings() {
+      try {
+        const raw = localStorage.getItem(TURN_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          turnSettings = {
+            forceRelay: !!parsed.forceRelay,
+            customUrl: (parsed.customUrl || '').trim(),
+            customUser: (parsed.customUser || '').trim(),
+            customPass: (parsed.customPass || '').trim()
+          };
+        }
+      } catch (e) {}
+      updateTurnBadgeUI();
+    }
+
+    function updateTurnBadgeUI() {
+      const badge = document.getElementById('turnRelayBadge');
+      if (!badge) return;
+      if (turnSettings.forceRelay || turnSettings.customUrl) {
+        badge.classList.remove('hidden');
+        badge.innerText = turnSettings.forceRelay ? 'RELAY' : 'TURN';
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function getRtcIceConfig() {
+      const turnTls443Servers = [
+        // Prioridade máxima para pfSense: TURN sobre TLS/TCP porta 443 (idêntico a HTTPS)
+        {
+          urls: [
+            'turns:openrelay.metered.ca:443?transport=tcp',
+            'turn:openrelay.metered.ca:443?transport=tcp',
+            'turn:openrelay.metered.ca:80?transport=tcp'
+          ],
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: [
+            'turns:standard.relay.metered.ca:443?transport=tcp',
+            'turn:standard.relay.metered.ca:443?transport=tcp',
+            'turn:standard.relay.metered.ca:80?transport=tcp'
+          ],
+          username: 'e8dd65b92f6dde6443d33b8a',
+          credential: '3B3C7s6X+h3t32B+'
+        }
+      ];
+
+      const servers = turnSettings.forceRelay
+        ? [...turnTls443Servers]
+        : [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun.relay.metered.ca:80' },
+            ...turnTls443Servers,
+            {
+              urls: ['turn:openrelay.metered.ca:443', 'turn:standard.relay.metered.ca:443'],
+              username: 'openrelayproject',
+              credential: 'openrelayproject'
+            }
+          ];
+
+      // Se o técnico configurou um TURN próprio (Coturn / Metered / Twilio), coloca em prioridade
+      if (turnSettings.customUrl) {
+        const customEntry = { urls: turnSettings.customUrl };
+        if (turnSettings.customUser) customEntry.username = turnSettings.customUser;
+        if (turnSettings.customPass) customEntry.credential = turnSettings.customPass;
+        servers.unshift(customEntry);
+      }
+
+      return {
+        iceServers: servers,
+        iceTransportPolicy: turnSettings.forceRelay ? 'relay' : 'all',
+        iceCandidatePoolSize: 2
+      };
+    }
+
+    function addConnLog(message, level = 'info') {
+      const box = document.getElementById('liveConnLog');
+      if (!box) return;
+      const colors = {
+        info: 'text-slate-300',
+        ok: 'text-emerald-400',
+        warn: 'text-amber-300',
+        err: 'text-rose-400'
+      };
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const line = document.createElement('p');
+      line.className = colors[level] || 'text-slate-300';
+      line.textContent = `[${time}] ${message}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function resetConnLog() {
+      const box = document.getElementById('liveConnLog');
+      if (box) box.innerHTML = '';
+    }
+
+    window.openTurnModal = function() {
+      document.getElementById('chkForceTurnRelay').checked = !!turnSettings.forceRelay;
+      document.getElementById('inputTurnUrl').value = turnSettings.customUrl || '';
+      document.getElementById('inputTurnUser').value = turnSettings.customUser || '';
+      document.getElementById('inputTurnPass').value = turnSettings.customPass || '';
+      toggleModal('modalTurnConfig', true);
+    };
+
+    window.saveTurnSettings = function() {
+      turnSettings = {
+        forceRelay: document.getElementById('chkForceTurnRelay').checked,
+        customUrl: document.getElementById('inputTurnUrl').value.trim(),
+        customUser: document.getElementById('inputTurnUser').value.trim(),
+        customPass: document.getElementById('inputTurnPass').value.trim()
+      };
+      try {
+        localStorage.setItem(TURN_STORAGE_KEY, JSON.stringify(turnSettings));
+      } catch (e) {}
+      updateTurnBadgeUI();
+      if (signalingMode === 'cloud' && !isRestrictedPreview()) {
+        initPeerCloud();
+      }
+      toggleModal('modalTurnConfig', false);
+      showToast(
+        turnSettings.forceRelay
+          ? "Modo Firewall/pfSense (Relay 443) ativado e salvo!"
+          : "Configuração TURN salva e aplicada!",
+        "success"
+      );
+    };
+
+    window.testTurnConnectivity = async function() {
+      const box = document.getElementById('turnDiagBox');
+      box.classList.remove('hidden');
+      box.innerHTML = '<p class="text-amber-300">Testando passagem pelo firewall (STUN + TURN 443)...</p>';
+
+      const tempSettings = {
+        forceRelay: document.getElementById('chkForceTurnRelay').checked,
+        customUrl: document.getElementById('inputTurnUrl').value.trim(),
+        customUser: document.getElementById('inputTurnUser').value.trim(),
+        customPass: document.getElementById('inputTurnPass').value.trim()
+      };
+      const prevSettings = turnSettings;
+      turnSettings = tempSettings;
+      const cfg = getRtcIceConfig();
+      turnSettings = prevSettings;
+
+      const found = { host: 0, srflx: 0, relay: 0 };
+      const relayDetails = [];
+      let pc = null;
+      try {
+        pc = new RTCPeerConnection(cfg);
+        pc.createDataChannel('diag');
+        pc.onicecandidate = (e) => {
+          if (e.candidate && e.candidate.candidate) {
+            const c = e.candidate.candidate;
+            if (c.includes(' typ host')) found.host++;
+            if (c.includes(' typ srflx')) found.srflx++;
+            if (c.includes(' typ relay')) {
+              found.relay++;
+              const parts = c.split(' ');
+              const proto = (parts[2] || '').toUpperCase();
+              const ip = parts[4] || '';
+              if (ip && relayDetails.length < 4) relayDetails.push(`${proto} → ${ip}`);
+            }
+          }
+        };
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        await new Promise((resolve) => setTimeout(resolve, 3500));
+        pc.close();
+
+        const relayOk = found.relay > 0;
+        const stunOk = found.srflx > 0;
+        box.innerHTML = `
+          <p class="font-bold ${relayOk ? 'text-emerald-400' : 'text-rose-400'}">
+            ${relayOk ? '✓ TURN Relay 443 LIBERADO (Atravessa pfSense!)' : '✗ Nenhum candidato TURN Relay obtido'}
+          </p>
+          <p class="text-slate-400">Candidatos coletados → Local (host): <strong class="text-white">${found.host}</strong> | Público (STUN): <strong class="text-white">${found.srflx}</strong> | Relay (TURN): <strong class="${relayOk ? 'text-emerald-400' : 'text-rose-400'}">${found.relay}</strong></p>
+          ${relayDetails.length ? `<p class="text-slate-400">Relays ativos: <strong class="text-emerald-300">${relayDetails.join(' | ')}</strong></p>` : ''}
+          ${!relayOk ? '<p class="text-amber-300 mt-1">O firewall pode estar bloqueando TURN público ou exigindo um servidor TURN próprio (porta TCP 443). Cadastre um servidor TURN gratuito (ex: metered.ca) acima.</p>' : ''}
+          ${relayOk && !stunOk ? '<p class="text-sky-300 mt-1">TURN 443 passou! Lembre-se de marcar "Forçar Modo Relay" nos DOIS lados (Técnico e Cliente) se ambos estiverem atrás de firewall.</p>' : ''}
+        `;
+      } catch (err) {
+        if (pc) try { pc.close(); } catch (e) {}
+        box.innerHTML = `<p class="text-rose-400">Erro no diagnóstico: ${err.message}</p>`;
+      }
     };
 
     let signalingMode = 'cloud'; // 'cloud' | 'local' | 'manual'
@@ -549,6 +1039,9 @@
     let generatedClientCode = '';
 
     let peer = null;
+    let peerReconnectTimer = null;
+    let peerOpenTimeout = null;
+    let peerRetryCount = 0;
     let activeDataConn = null;
     let activeMediaCall = null;
     let localMediaStream = null;
@@ -561,6 +1054,7 @@
 
     let sessionTimerInterval = null;
     let pingInterval = null;
+    let videoRetryTimer = null;
     let sessionStartTime = null;
     let videoFitMode = 'contain';
 
@@ -580,11 +1074,10 @@
     // -------------------------------------------------------------
     function isRestrictedPreview() {
       try {
-        const isEmbedded = window.self !== window.top;
         const isSrcdocOrBlob = window.location.protocol === 'about:' ||
                                window.location.protocol === 'blob:' ||
                                window.location.href.startsWith('about:srcdoc');
-        return isEmbedded || isSrcdocOrBlob;
+        return isSrcdocOrBlob;
       } catch (e) {
         return true;
       }
@@ -592,15 +1085,36 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
+      loadTurnSettings();
+      setActivePortal(detectInitialPortalFromUrl());
       regenerateClientCode();
       setupTechInteractionHandlers();
       startLocalBridgeMonitor();
+
+      // Formata automaticamente o código digitado no campo do técnico (000-000)
+      const techInput = document.getElementById('inputSessionCode');
+      if (techInput) {
+        techInput.addEventListener('input', (e) => {
+          const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+          e.target.value = digits.length > 3 ? `${digits.slice(0, 3)}-${digits.slice(3)}` : digits;
+        });
+      }
 
       if (isRestrictedPreview()) {
         switchToSignalingMode('local', true);
         document.getElementById('signalingStatusText').innerText = "Modo Local (Sandbox)";
       } else {
+        signalingMode = 'cloud';
         initPeerCloud();
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (signalingMode === 'cloud' && !isRestrictedPreview()) {
+        if (!peer || peer.destroyed) initPeerCloud();
+        else if (peer.disconnected) {
+          try { peer.reconnect(); } catch (e) { initPeerCloud(); }
+        }
       }
     });
 
@@ -620,185 +1134,261 @@
       temp.select();
       try {
         document.execCommand('copy');
-        showToast(`Código ${text} copiado!`, 'success');
+        showToast("Código copiado: " + text, "success");
       } catch (e) {
-        showToast('Não foi possível copiar o código.', 'error');
+        showToast("Copie manualmente: " + text, "info");
       }
       document.body.removeChild(temp);
     }
 
     // -------------------------------------------------------------
-    // 3. ATIVADOR RÁPIDO WINDOWS (.BAT SEM PYTHON / SEM INSTALAÇÃO)
+    // 3. ATIVADOR RÁPIDO WINDOWS (.BAT SEM INSTALAR NADA)
     // -------------------------------------------------------------
-    function toPowerShellBase64(str) {
-      // Converte string JS para UTF-16LE Base64 aceito pelo powershell -EncodedCommand
-      const bytes = new Uint8Array(str.length * 2);
-      for (let i = 0; i < str.length; i++) {
-        const code = str.charCodeAt(i);
-        bytes[i * 2] = code & 0xff;
-        bytes[i * 2 + 1] = (code >> 8) & 0xff;
-      }
-      let binary = '';
-      for (let i = 0; i < bytes.length; i++) {
-        binary += String.fromCharCode(bytes[i]);
-      }
-      return btoa(binary);
-    }
-
     window.downloadWindowsBridge = function() {
-      const psScript = `
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type @"
+      const batTemplate = `@echo off
+title Acesso Remoto - Ottimize Tecnologia (Ativador de Controle)
+color 0A
+echo ============================================================
+echo   Acesso Remoto - Ottimize Tecnologia
+echo   Ativando controle de mouse e teclado (Windows / Server)...
+echo ============================================================
+echo.
+set "PSFILE=%TEMP%\\otm_ctrl_%RANDOM%.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$raw=[System.IO.File]::ReadAllText('%~f0',[System.Text.Encoding]::UTF8); $marker='#PS_'+'START#'; $idx=$raw.LastIndexOf($marker); if($idx -lt 0){exit 1}; $code=$raw.Substring($idx+$marker.Length); [System.IO.File]::WriteAllText('%PSFILE%',$code,[System.Text.Encoding]::UTF8)"
+if not exist "%PSFILE%" (
+  echo [ERRO] Nao foi possivel preparar o ativador temporario.
+  pause
+  exit /b 1
+)
+powershell -NoProfile -ExecutionPolicy Bypass -STA -File "%PSFILE%"
+del /f /q "%PSFILE%" >nul 2>&1
+echo.
+echo Controle encerrado.
+pause
+exit /b
+#PS_START#
+$ErrorActionPreference = 'Stop'
+try {
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type @"
 using System;
 using System.Runtime.InteropServices;
 public class RemoteInput {
     [DllImport("user32.dll")]
-    public static extern bool SetProcessDPIAware();
-    [DllImport("user32.dll")]
-    public static extern bool SetCursorPos(int X, int Y);
-    [DllImport("user32.dll")]
-    public static extern void mouse_event(uint dwFlags, uint dx, uint dy, int dwData, UIntPtr dwExtraInfo);
+    public static extern void mouse_event(uint dwFlags, int dx, int dy, int dwData, UIntPtr dwExtraInfo);
 
-    public const uint LEFTDOWN = 0x0002;
-    public const uint LEFTUP = 0x0004;
-    public const uint RIGHTDOWN = 0x0008;
-    public const uint RIGHTUP = 0x0010;
-    public const uint WHEEL = 0x0800;
+    public const uint MOVE       = 0x0001;
+    public const uint LEFTDOWN   = 0x0002;
+    public const uint LEFTUP     = 0x0004;
+    public const uint RIGHTDOWN  = 0x0008;
+    public const uint RIGHTUP    = 0x0010;
+    public const uint MIDDLEDOWN = 0x0020;
+    public const uint MIDDLEUP   = 0x0040;
+    public const uint WHEEL      = 0x0800;
+    public const uint ABSOLUTE   = 0x8000;
 
-    public static void Move(int x, int y) { SetCursorPos(x, y); }
-    public static void LeftClick(int x, int y) {
-        SetCursorPos(x, y);
-        mouse_event(LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
-        mouse_event(LEFTUP, 0, 0, 0, UIntPtr.Zero);
+    private static int ToAbs(double norm) {
+        double c = Math.Max(0.0, Math.Min(1.0, norm));
+        return (int)Math.Round(c * 65535.0);
     }
-    public static void DoubleClick(int x, int y) {
-        LeftClick(x, y);
+
+    public static void Move(double nx, double ny) {
+        mouse_event(MOVE | ABSOLUTE, ToAbs(nx), ToAbs(ny), 0, UIntPtr.Zero);
+    }
+    public static void MouseDown(double nx, double ny, int btn) {
+        int ax = ToAbs(nx), ay = ToAbs(ny);
+        uint down = (btn == 2) ? RIGHTDOWN : (btn == 1 ? MIDDLEDOWN : LEFTDOWN);
+        mouse_event(MOVE | ABSOLUTE | down, ax, ay, 0, UIntPtr.Zero);
+    }
+    public static void MouseUp(double nx, double ny, int btn) {
+        int ax = ToAbs(nx), ay = ToAbs(ny);
+        uint up = (btn == 2) ? RIGHTUP : (btn == 1 ? MIDDLEUP : LEFTUP);
+        mouse_event(MOVE | ABSOLUTE | up, ax, ay, 0, UIntPtr.Zero);
+    }
+    public static void LeftClick(double nx, double ny) {
+        int ax = ToAbs(nx), ay = ToAbs(ny);
+        mouse_event(MOVE | ABSOLUTE | LEFTDOWN, ax, ay, 0, UIntPtr.Zero);
+        mouse_event(MOVE | ABSOLUTE | LEFTUP, ax, ay, 0, UIntPtr.Zero);
+    }
+    public static void DoubleClick(double nx, double ny) {
+        LeftClick(nx, ny);
         System.Threading.Thread.Sleep(50);
-        LeftClick(x, y);
+        LeftClick(nx, ny);
     }
-    public static void RightClick(int x, int y) {
-        SetCursorPos(x, y);
-        mouse_event(RIGHTDOWN, 0, 0, 0, UIntPtr.Zero);
-        mouse_event(RIGHTUP, 0, 0, 0, UIntPtr.Zero);
+    public static void RightClick(double nx, double ny) {
+        int ax = ToAbs(nx), ay = ToAbs(ny);
+        mouse_event(MOVE | ABSOLUTE | RIGHTDOWN, ax, ay, 0, UIntPtr.Zero);
+        mouse_event(MOVE | ABSOLUTE | RIGHTUP, ax, ay, 0, UIntPtr.Zero);
     }
     public static void Scroll(int delta) {
         mouse_event(WHEEL, 0, 0, delta, UIntPtr.Zero);
     }
 }
 "@
-[RemoteInput]::SetProcessDPIAware() | Out-Null
-
-$listener = New-Object System.Net.HttpListener
-$listener.Prefixes.Add("http://127.0.0.1:8765/")
-$listener.Prefixes.Add("http://localhost:8765/")
-try {
-    $listener.Start()
 } catch {
-    Write-Host "[AVISO] A porta 8765 ja esta em uso ou bloqueada." -ForegroundColor Yellow
-    Read-Host "Pressione Enter para sair"
+    Write-Host "[ERRO] Falha ao carregar controles graficos do Windows: $_" -ForegroundColor Red
     exit 1
 }
 
-Write-Host "[OK] Controle Remoto ATIVO! Pode minimizar esta janela." -ForegroundColor Green
+$port = 8765
+$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $port)
+try {
+    $listener.Start()
+} catch {
+    Write-Host "[ERRO] A porta $port ja esta em uso. Feche outra janela do ativador e tente novamente." -ForegroundColor Yellow
+    exit 1
+}
 
-while ($listener.IsListening) {
-    $context = $listener.GetContext()
-    $req = $context.Request
-    $res = $context.Response
+Write-Host "[OK] Controle Remoto ATIVO na porta $port (Windows / Windows Server)!" -ForegroundColor Green
+Write-Host "Pode minimizar esta janela. Para encerrar o controle, basta fecha-la." -ForegroundColor Cyan
 
-    $res.Headers.Add("Access-Control-Allow-Origin", "*")
-    $res.Headers.Add("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-    $res.Headers.Add("Access-Control-Allow-Headers", "Content-Type")
-    $res.Headers.Add("Access-Control-Allow-Private-Network", "true")
+$crlf = ([char]13) + ([char]10)
+$corsHeaders = "Access-Control-Allow-Origin: *$crlf" +
+               "Access-Control-Allow-Methods: GET, POST, OPTIONS$crlf" +
+               "Access-Control-Allow-Headers: Content-Type$crlf" +
+               "Access-Control-Allow-Private-Network: true$crlf" +
+               "Connection: close$crlf"
 
-    if ($req.HttpMethod -eq "OPTIONS") {
-        $res.StatusCode = 204
-        $res.Close()
-        continue
+function Send-HttpResponse($stream, $status, $body, $contentType) {
+    $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($body)
+    $header = "HTTP/1.1 $status$crlf" +
+              $corsHeaders +
+              "Content-Type: $contentType$crlf" +
+              "Content-Length: $($bodyBytes.Length)$crlf$crlf"
+    $headerBytes = [System.Text.Encoding]::ASCII.GetBytes($header)
+    $stream.Write($headerBytes, 0, $headerBytes.Length)
+    if ($bodyBytes.Length -gt 0) {
+        $stream.Write($bodyBytes, 0, $bodyBytes.Length)
     }
+    $stream.Flush()
+}
 
-    if ($req.Url.AbsolutePath -eq "/ping") {
-        $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"status":"ok"}')
-        $res.ContentType = "application/json"
-        $res.OutputStream.Write($bytes, 0, $bytes.Length)
-        $res.Close()
-        continue
-    }
-
-    if ($req.HttpMethod -eq "POST" -and $req.Url.AbsolutePath -eq "/cmd") {
-        $reader = New-Object System.IO.StreamReader($req.InputStream, $req.ContentEncoding)
-        $body = $reader.ReadToEnd()
-        $reader.Close()
-
+try {
+    while ($true) {
+        $client = $listener.AcceptTcpClient()
         try {
-            $data = $body | ConvertFrom-Json
-            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $w = $bounds.Width
-            $h = $bounds.Height
+            $client.ReceiveTimeout = 2000
+            $client.SendTimeout = 2000
+            $stream = $client.GetStream()
 
-            if ($data.action -eq "move") {
-                [RemoteInput]::Move([int]($data.x * $w), [int]($data.y * $h))
-            } elseif ($data.action -eq "click") {
-                if ($data.button -eq 2) {
-                    [RemoteInput]::RightClick([int]($data.x * $w), [int]($data.y * $h))
-                } else {
-                    [RemoteInput]::LeftClick([int]($data.x * $w), [int]($data.y * $h))
-                }
-            } elseif ($data.action -eq "dblclick") {
-                [RemoteInput]::DoubleClick([int]($data.x * $w), [int]($data.y * $h))
-            } elseif ($data.action -eq "scroll") {
-                [RemoteInput]::Scroll([int](-$data.deltaY))
-            } elseif ($data.action -eq "key") {
-                $k = [string]$data.key
-                switch ($k) {
-                    "Enter" { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") }
-                    "Backspace" { [System.Windows.Forms.SendKeys]::SendWait("{BACKSPACE}") }
-                    "Tab" { [System.Windows.Forms.SendKeys]::SendWait("{TAB}") }
-                    "Escape" { [System.Windows.Forms.SendKeys]::SendWait("{ESC}") }
-                    "Delete" { [System.Windows.Forms.SendKeys]::SendWait("{DELETE}") }
-                    "ArrowUp" { [System.Windows.Forms.SendKeys]::SendWait("{UP}") }
-                    "ArrowDown" { [System.Windows.Forms.SendKeys]::SendWait("{DOWN}") }
-                    "ArrowLeft" { [System.Windows.Forms.SendKeys]::SendWait("{LEFT}") }
-                    "ArrowRight" { [System.Windows.Forms.SendKeys]::SendWait("{RIGHT}") }
-                    " " { [System.Windows.Forms.SendKeys]::SendWait(" ") }
-                    default {
-                        if ($k.Length -eq 1) {
-                            $escaped = $k -replace '([+^%~(){}\\[\\]])', '{$1}'
-                            [System.Windows.Forms.SendKeys]::SendWait($escaped)
-                        }
-                    }
+            $ms = New-Object System.IO.MemoryStream
+            $buf = New-Object byte[] 4096
+            $headerEnd = -1
+            $rawHeaderStr = ""
+
+            while ($headerEnd -lt 0) {
+                $read = $stream.Read($buf, 0, $buf.Length)
+                if ($read -le 0) { break }
+                $ms.Write($buf, 0, $read)
+                $rawHeaderStr = [System.Text.Encoding]::ASCII.GetString($ms.ToArray())
+                $headerEnd = $rawHeaderStr.IndexOf("$crlf$crlf")
+                if ($ms.Length -gt 65536) { break }
+            }
+
+            if ($headerEnd -lt 0) {
+                $client.Close()
+                continue
+            }
+
+            $headerPart = $rawHeaderStr.Substring(0, $headerEnd)
+            $lines = $headerPart -split $crlf
+            $reqParts = $lines[0] -split " "
+            $method = $reqParts[0]
+            $path = if ($reqParts.Length -gt 1) { $reqParts[1] } else { "/" }
+
+            $contentLength = 0
+            foreach ($line in $lines) {
+                if ($line -match "^Content-Length:\\s*(\\d+)") {
+                    $contentLength = [int]$matches[1]
                 }
             }
-        } catch {}
 
-        $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"ok":true}')
-        $res.ContentType = "application/json"
-        $res.OutputStream.Write($bytes, 0, $bytes.Length)
-        $res.Close()
-        continue
+            if ($method -eq "OPTIONS") {
+                Send-HttpResponse $stream "204 No Content" "" "text/plain"
+                continue
+            }
+
+            if ($path -eq "/ping") {
+                Send-HttpResponse $stream "200 OK" '{"status":"ok"}' "application/json"
+                continue
+            }
+
+            if ($method -eq "POST" -and $path -eq "/cmd") {
+                $allBytes = $ms.ToArray()
+                $bodyStart = $headerEnd + 4
+                $bodyStream = New-Object System.IO.MemoryStream
+                if ($allBytes.Length -gt $bodyStart) {
+                    $bodyStream.Write($allBytes, $bodyStart, $allBytes.Length - $bodyStart)
+                }
+                while ($bodyStream.Length -lt $contentLength) {
+                    $read = $stream.Read($buf, 0, $buf.Length)
+                    if ($read -le 0) { break }
+                    $bodyStream.Write($buf, 0, $read)
+                }
+                $body = [System.Text.Encoding]::UTF8.GetString($bodyStream.ToArray())
+
+                try {
+                    $data = $body | ConvertFrom-Json
+                    $nx = if ($null -ne $data.x) { [double]$data.x } else { 0.0 }
+                    $ny = if ($null -ne $data.y) { [double]$data.y } else { 0.0 }
+
+                    if ($data.action -eq "move") {
+                        [RemoteInput]::Move($nx, $ny)
+                    } elseif ($data.action -eq "mousedown") {
+                        $btn = if ($null -ne $data.button) { [int]$data.button } else { 0 }
+                        [RemoteInput]::MouseDown($nx, $ny, $btn)
+                    } elseif ($data.action -eq "mouseup") {
+                        $btn = if ($null -ne $data.button) { [int]$data.button } else { 0 }
+                        [RemoteInput]::MouseUp($nx, $ny, $btn)
+                    } elseif ($data.action -eq "click") {
+                        if ($data.button -eq 2) {
+                            [RemoteInput]::RightClick($nx, $ny)
+                        } else {
+                            [RemoteInput]::LeftClick($nx, $ny)
+                        }
+                    } elseif ($data.action -eq "dblclick") {
+                        [RemoteInput]::DoubleClick($nx, $ny)
+                    } elseif ($data.action -eq "scroll") {
+                        [RemoteInput]::Scroll([int](-$data.deltaY))
+                    } elseif ($data.action -eq "key") {
+                        $k = [string]$data.key
+                        switch ($k) {
+                            "Enter"      { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") }
+                            "Backspace"  { [System.Windows.Forms.SendKeys]::SendWait("{BACKSPACE}") }
+                            "Tab"        { [System.Windows.Forms.SendKeys]::SendWait("{TAB}") }
+                            "Escape"     { [System.Windows.Forms.SendKeys]::SendWait("{ESC}") }
+                            "Delete"     { [System.Windows.Forms.SendKeys]::SendWait("{DELETE}") }
+                            "ArrowUp"    { [System.Windows.Forms.SendKeys]::SendWait("{UP}") }
+                            "ArrowDown"  { [System.Windows.Forms.SendKeys]::SendWait("{DOWN}") }
+                            "ArrowLeft"  { [System.Windows.Forms.SendKeys]::SendWait("{LEFT}") }
+                            "ArrowRight" { [System.Windows.Forms.SendKeys]::SendWait("{RIGHT}") }
+                            " "          { [System.Windows.Forms.SendKeys]::SendWait(" ") }
+                            default {
+                                if ($k.Length -eq 1) {
+                                    $escaped = $k -replace '([+^%~(){}\\[\\]])', '{$1}'
+                                    [System.Windows.Forms.SendKeys]::SendWait($escaped)
+                                }
+                            }
+                        }
+                    }
+                } catch {}
+
+                Send-HttpResponse $stream "200 OK" '{"ok":true}' "application/json"
+                continue
+            }
+
+            Send-HttpResponse $stream "404 Not Found" '{"error":"not_found"}' "application/json"
+        } catch {
+        } finally {
+            try { $client.Close() } catch {}
+        }
     }
-
-    $res.StatusCode = 404
-    $res.Close()
+} finally {
+    try { $listener.Stop() } catch {}
 }
 `;
-      const encoded = toPowerShellBase64(psScript.trim());
-      const batContent = [
-        '@echo off',
-        'chcp 65001 >nul',
-        'title AcessoWeb Remoto - Controle Ativo',
-        'color 0B',
-        'echo =========================================================',
-        'echo   AcessoWeb Remoto - Controle Real (Sem Instalacao)',
-        'echo =========================================================',
-        'echo.',
-        'echo Iniciando ponte local segura em http://127.0.0.1:8765 ...',
-        'echo Para encerrar o controle, basta fechar esta janela.',
-        'echo.',
-        `powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${encoded}`,
-        'pause'
-      ].join('\r\n');
 
+      const batContent = batTemplate.replace(/\r?\n/g, '\r\n');
       const blob = new Blob([batContent], { type: 'application/x-bat;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -809,7 +1399,7 @@ while ($listener.IsListening) {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      showToast("Arquivo AtivarControleRemoto.bat baixado! Basta dar 2 cliques para ativar.", "success");
+      showToast("Arquivo AtivarControleRemoto.bat baixado! Compatível com Windows e Windows Server.", "success");
     };
 
     function startLocalBridgeMonitor() {
@@ -901,56 +1491,128 @@ while ($listener.IsListening) {
     // -------------------------------------------------------------
     // 4. SINALIZAÇÃO: PEERJS NUVEM + BROADCASTCHANNEL LOCAL
     // -------------------------------------------------------------
+    function clearPeerTimers() {
+      if (peerReconnectTimer) { clearTimeout(peerReconnectTimer); peerReconnectTimer = null; }
+      if (peerOpenTimeout) { clearTimeout(peerOpenTimeout); peerOpenTimeout = null; }
+    }
+
+    function schedulePeerReconnect(delayMs) {
+      if (signalingMode !== 'cloud' || isRestrictedPreview()) return;
+      if (peerReconnectTimer) return;
+      const wait = typeof delayMs === 'number' ? delayMs : Math.min(10000, 2000 + peerRetryCount * 1500);
+      peerRetryCount++;
+      peerReconnectTimer = setTimeout(() => {
+        peerReconnectTimer = null;
+        if (signalingMode !== 'cloud' || isRestrictedPreview()) return;
+        if (peer && !peer.destroyed && peer.open && !peer.disconnected) return;
+        if (peer && !peer.destroyed && peer.disconnected) {
+          try {
+            peer.reconnect();
+            return;
+          } catch (e) {}
+        }
+        initPeerCloud();
+      }, wait);
+    }
+
+    function setCloudStatusUI(state, customText) {
+      const dot = document.getElementById('signalingStatusDot');
+      const txt = document.getElementById('signalingStatusText');
+      if (!dot || !txt) return;
+      if (state === 'online') {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
+        txt.innerText = customText || "Nuvem WebRTC: Online";
+      } else if (state === 'connecting') {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
+        txt.innerText = customText || "Conectando Nuvem...";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-rose-400";
+        txt.innerText = customText || "Reconectando Nuvem...";
+      }
+    }
+
     function initPeerCloud() {
       if (isRestrictedPreview()) {
         switchToSignalingMode('local', true);
         return false;
       }
+      clearPeerTimers();
+
+      // Caso o script CDN do PeerJS ainda esteja terminando de carregar
+      if (typeof Peer === 'undefined') {
+        setCloudStatusUI('connecting', 'Carregando Nuvem...');
+        schedulePeerReconnect(1500);
+        return false;
+      }
+
       try {
-        const dot = document.getElementById('signalingStatusDot');
-        const txt = document.getElementById('signalingStatusText');
-        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
-        txt.innerText = "Conectando Nuvem...";
+        setCloudStatusUI('connecting', 'Conectando Nuvem...');
 
-        if (peer && !peer.destroyed) peer.destroy();
+        if (peer && !peer.destroyed) {
+          try { peer.destroy(); } catch (e) {}
+        }
 
-        peer = new Peer({ config: rtcIceConfig, debug: 0 });
+        const currentPeer = new Peer({ config: getRtcIceConfig(), debug: 0 });
+        peer = currentPeer;
 
-        peer.on('open', () => {
-          dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
-          txt.innerText = "Nuvem WebRTC: Online";
+        // Se o servidor PeerJS não responder em 8s, reinicia a tentativa automaticamente
+        peerOpenTimeout = setTimeout(() => {
+          if (peer === currentPeer && !currentPeer.open && signalingMode === 'cloud') {
+            setCloudStatusUI('connecting', 'Reconectando Nuvem...');
+            schedulePeerReconnect(1000);
+          }
+        }, 8000);
+
+        currentPeer.on('open', () => {
+          if (peer !== currentPeer) return;
+          clearPeerTimers();
+          peerRetryCount = 0;
+          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
         });
 
-        peer.on('connection', (conn) => {
+        currentPeer.on('connection', (conn) => {
           activeDataConn = conn;
           setupPeerDataConnection(conn);
         });
 
-        peer.on('call', (call) => {
+        currentPeer.on('call', (call) => {
           activeMediaCall = call;
           if (localMediaStream) call.answer(localMediaStream);
           else call.answer();
           setupPeerMediaCall(call);
         });
 
-        peer.on('disconnected', () => {
-          dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
-          txt.innerText = "Nuvem: Desconectada";
+        currentPeer.on('disconnected', () => {
+          if (peer !== currentPeer) return;
+          setCloudStatusUI('connecting', 'Reconectando Nuvem...');
+          schedulePeerReconnect(2000);
         });
 
-        peer.on('error', (err) => {
-          if (err.type === 'unavailable-id') {
+        currentPeer.on('close', () => {
+          if (peer !== currentPeer) return;
+          setCloudStatusUI('error', 'Reconectando Nuvem...');
+          schedulePeerReconnect(3000);
+        });
+
+        currentPeer.on('error', (err) => {
+          if (peer !== currentPeer) return;
+          if (err && err.type === 'unavailable-id') {
             regenerateClientCode();
-          } else if (err.type === 'peer-unavailable') {
+          } else if (err && err.type === 'peer-unavailable') {
             showToast("Cliente não encontrado. Verifique se ele clicou em Compartilhar Tela.", "error");
           } else {
-            dot.className = "w-2.5 h-2.5 rounded-full bg-rose-400";
-            txt.innerText = "Nuvem Indisponível";
+            setCloudStatusUI('connecting', 'Reconectando Nuvem...');
+            schedulePeerReconnect();
           }
         });
         return true;
       } catch (err) {
-        switchToSignalingMode('local', true);
+        if (err && (err.name === 'SecurityError' || String(err).includes('SecurityError'))) {
+          switchToSignalingMode('local', true);
+          return false;
+        }
+        setCloudStatusUI('connecting', 'Reconectando Nuvem...');
+        schedulePeerReconnect(2500);
         return false;
       }
     }
@@ -960,8 +1622,15 @@ while ($listener.IsListening) {
         showToast("No Preview Sandbox, WebSockets externos são bloqueados. Baixe/hospede o HTML para usar a Nuvem, ou teste a Demo Integrada.", "info");
         return;
       }
-      if (peer && !peer.destroyed) peer.reconnect();
-      else initPeerCloud();
+      signalingMode = 'cloud';
+      peerRetryCount = 0;
+      clearPeerTimers();
+      if (peer && !peer.destroyed && peer.disconnected) {
+        setCloudStatusUI('connecting', 'Reconectando Nuvem...');
+        try { peer.reconnect(); } catch (e) { initPeerCloud(); }
+      } else {
+        initPeerCloud();
+      }
       showToast("Reconectando à Nuvem WebRTC...", "info");
     };
 
@@ -980,18 +1649,25 @@ while ($listener.IsListening) {
       const hostLabel = document.getElementById('hostModeLabel');
 
       if (mode === 'local') {
+        clearPeerTimers();
         dot.className = "w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse";
         txt.innerText = "Modo Local (2 Abas)";
-        techLabel.innerText = "Sinalização: Local (BroadcastChannel)";
-        hostLabel.innerText = "Sinalização: Local (BroadcastChannel)";
+        if (techLabel) techLabel.innerText = "Sinalização: Local (BroadcastChannel)";
+        if (hostLabel) hostLabel.innerText = "Sinalização: Local (BroadcastChannel)";
         if (!silent) showToast("Modo Local ativado! Abra este arquivo em 2 abas para conectar.", "info");
         setupBroadcastChannel();
       } else {
-        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
-        txt.innerText = "Nuvem WebRTC: Online";
-        techLabel.innerText = "Sinalização: PeerJS Nuvem";
-        hostLabel.innerText = "Sinalização: PeerJS Nuvem";
-        if (!peer || peer.destroyed) initPeerCloud();
+        if (techLabel) techLabel.innerText = "Sinalização: PeerJS Nuvem";
+        if (hostLabel) hostLabel.innerText = "Sinalização: PeerJS Nuvem";
+        peerRetryCount = 0;
+        if (peer && !peer.destroyed && peer.open && !peer.disconnected) {
+          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+        } else if (peer && !peer.destroyed && peer.disconnected) {
+          setCloudStatusUI('connecting', 'Reconectando Nuvem...');
+          try { peer.reconnect(); } catch (e) { initPeerCloud(); }
+        } else {
+          initPeerCloud();
+        }
       }
     };
 
@@ -1005,7 +1681,7 @@ while ($listener.IsListening) {
           showToast("Tela Simulada (30 FPS) iniciada.", "info");
         } else {
           localMediaStream = await navigator.mediaDevices.getDisplayMedia({
-            video: { cursor: "always", frameRate: 30 },
+            video: { displaySurface: "monitor", cursor: "always", frameRate: 30 },
             audio: false
           });
         }
@@ -1015,36 +1691,70 @@ while ($listener.IsListening) {
         const hostPeerId = `acessoweb-remoto-${currentRoomCode}`;
 
         if (signalingMode === 'cloud' && !isRestrictedPreview()) {
+          clearPeerTimers();
+          setCloudStatusUI('connecting', 'Registrando Sala...');
           if (peer && !peer.destroyed) peer.destroy();
-          peer = new Peer(hostPeerId, { config: rtcIceConfig, debug: 0 });
+          const hostPeer = new Peer(hostPeerId, { config: getRtcIceConfig(), debug: 0 });
+          peer = hostPeer;
 
-          peer.on('open', () => {
+          hostPeer.on('open', () => {
+            if (peer !== hostPeer) return;
+            setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+            addConnLog(`Sala ${generatedClientCode} registrada na Nuvem (Relay: ${turnSettings.forceRelay ? 'SIM' : 'AUTO'}).`, 'ok');
             showToast(`Sala ${generatedClientCode} pronta na Nuvem! Aguardando técnico...`, "success");
           });
 
-          peer.on('connection', (conn) => {
-            activeDataConn = conn;
-            setupPeerDataConnection(conn);
-            showToast("Técnico conectado! Enviando vídeo da tela...", "success");
-
-            // Cliente inicia a chamada de vídeo para o técnico (mais confiável em todos os navegadores)
-            const mediaCall = peer.call(conn.peer, localMediaStream);
-            activeMediaCall = mediaCall;
-            setupPeerMediaCall(mediaCall);
+          hostPeer.on('disconnected', () => {
+            if (peer !== hostPeer) return;
+            setCloudStatusUI('connecting', 'Reconectando Sala...');
+            setTimeout(() => {
+              if (peer === hostPeer && !hostPeer.destroyed && hostPeer.disconnected) {
+                try { hostPeer.reconnect(); } catch (e) {}
+              }
+            }, 2000);
           });
 
-          peer.on('call', (call) => {
+          hostPeer.on('connection', (conn) => {
+            activeDataConn = conn;
+            addConnLog(`Técnico solicitou acesso (${conn.peer.slice(0, 8)}...). Negociando ICE...`, 'info');
+            setupPeerDataConnection(conn);
+            showToast("Técnico conectado! Estabelecendo canal seguro...", "success");
+
+            // Aguarda o DataChannel confirmar abertura antes de abrir a chamada de vídeo
+            // (evita corrida de alocação em servidores TURN 443)
+            let videoSent = false;
+            const triggerHostVideoCall = () => {
+              if (videoSent || !localMediaStream || !peer || peer.destroyed) return;
+              videoSent = true;
+              addConnLog("Enviando transmissão de tela para o técnico...", 'info');
+              const mediaCall = peer.call(conn.peer, localMediaStream);
+              activeMediaCall = mediaCall;
+              setupPeerMediaCall(mediaCall);
+            };
+
+            conn.on('open', () => {
+              setTimeout(triggerHostVideoCall, 350);
+            });
+            // Fallback caso o DataChannel demore mas a sinalização já esteja pronta
+            setTimeout(() => {
+              if (!videoSent && activeDataConn === conn) triggerHostVideoCall();
+            }, 3000);
+          });
+
+          hostPeer.on('call', (call) => {
             activeMediaCall = call;
             call.answer(localMediaStream);
             setupPeerMediaCall(call);
           });
 
-          peer.on('error', (err) => {
+          hostPeer.on('error', (err) => {
+            addConnLog(`Erro PeerJS: ${err.type || err.message}`, 'err');
             if (err.type === 'unavailable-id') {
               regenerateClientCode();
               startHostSharing(isSimulated);
             } else {
-              showToast("Erro na Nuvem WebRTC. Tente reconectar.", "error");
+              setCloudStatusUI('connecting', 'Reconectando Nuvem...');
+              showToast("Oscilação na Nuvem WebRTC. Tentando reconectar...", "info");
             }
           });
         } else {
@@ -1062,6 +1772,7 @@ while ($listener.IsListening) {
         switchToLiveView('CLIENTE', generatedClientCode);
         document.getElementById('hostPreviewOverlay').classList.remove('hidden');
         document.getElementById('videoPlaceholder').classList.add('hidden');
+        document.getElementById('quickMacrosContainer').classList.add('hidden');
         updateBridgeUI();
 
       } catch (err) {
@@ -1080,25 +1791,30 @@ while ($listener.IsListening) {
         return;
       }
 
+      resetConnLog();
       currentRole = 'tech';
       currentRoomCode = rawCode.slice(0, 6);
       const formattedCode = `${currentRoomCode.slice(0,3)}-${currentRoomCode.slice(3,6)}`;
+      addConnLog(`Conectando à sala ${formattedCode} (Modo Relay 443: ${turnSettings.forceRelay ? 'ATIVADO' : 'AUTO'})...`, 'info');
 
       if (signalingMode === 'cloud' && !isRestrictedPreview()) {
         const hostPeerId = `acessoweb-remoto-${currentRoomCode}`;
+        // Sempre cria/garante que o Peer usa a configuração TURN mais recente
         if (!peer || peer.destroyed) {
-          peer = new Peer({ config: rtcIceConfig, debug: 0 });
+          peer = new Peer({ config: getRtcIceConfig(), debug: 0 });
         }
 
         // Técnico aguarda a chamada de vídeo enviada pelo cliente assim que o DataChannel abrir
         peer.off('call');
         peer.on('call', (call) => {
+          addConnLog("Chamada de vídeo recebida do cliente! Negociando mídia...", 'ok');
           activeMediaCall = call;
           call.answer();
           setupPeerMediaCall(call);
         });
 
         const startConn = () => {
+          addConnLog(`Sinalização Nuvem OK. Chamando cliente (${hostPeerId})...`, 'info');
           const conn = peer.connect(hostPeerId, { reliable: true });
           activeDataConn = conn;
           setupPeerDataConnection(conn);
@@ -1107,7 +1823,9 @@ while ($listener.IsListening) {
         if (peer.open) startConn();
         else peer.once('open', startConn);
 
+        peer.off('error');
         peer.on('error', (err) => {
+          addConnLog(`Erro PeerJS: ${err.type || err.message}`, 'err');
           if (err.type === 'peer-unavailable') {
             showToast("Cliente não encontrado. Confirme se ele clicou em Compartilhar Tela.", "error");
           }
@@ -1120,139 +1838,138 @@ while ($listener.IsListening) {
       switchToLiveView('TÉCNICO', formattedCode);
       document.getElementById('techToolbar').classList.remove('hidden');
       document.getElementById('techClickCapture').classList.remove('hidden');
+      document.getElementById('quickMacrosContainer').classList.remove('hidden');
       setTechTool('pointer');
     };
 
-    // -------------------------------------------------------------
-    // 7. DEMO INTEGRADA WEBRTC LOOPBACK (FUNCIONA NO CANVAS)
-    // -------------------------------------------------------------
-    window.startIntegratedLoopbackDemo = async function() {
-      try {
-        disconnectSession(true);
-        currentRole = 'tech';
-        currentRoomCode = 'DEMO-P2P';
-
-        localMediaStream = createSimulatedCanvasStream();
-        loopbackHostPC = new RTCPeerConnection();
-        nativePeerConn = new RTCPeerConnection();
-
-        loopbackHostPC.onicecandidate = (e) => {
-          if (e.candidate && nativePeerConn) nativePeerConn.addIceCandidate(e.candidate).catch(() => {});
-        };
-        nativePeerConn.onicecandidate = (e) => {
-          if (e.candidate && loopbackHostPC) loopbackHostPC.addIceCandidate(e.candidate).catch(() => {});
-        };
-
-        localMediaStream.getTracks().forEach(track => loopbackHostPC.addTrack(track, localMediaStream));
-
-        loopbackHostChannel = loopbackHostPC.createDataChannel('supportChannel');
-        loopbackHostChannel.onmessage = (e) => {
-          try {
-            const msg = JSON.parse(e.data);
-            if (msg.type === 'ping') {
-              loopbackHostChannel.send(JSON.stringify({ type: 'pong', timestamp: msg.timestamp }));
-            } else if (msg.type === 'chat') {
-              setTimeout(() => {
-                if (loopbackHostChannel && loopbackHostChannel.readyState === 'open') {
-                  loopbackHostChannel.send(JSON.stringify({
-                    type: 'chat',
-                    sender: 'Cliente (Demo)',
-                    text: 'Recebido! Estou vendo suas marcações na tela.',
-                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                  }));
-                }
-              }, 800);
-            }
-          } catch (err) {}
-        };
-
-        nativePeerConn.ondatachannel = (e) => setupNativeDataChannel(e.channel);
-        nativePeerConn.ontrack = (e) => attachRemoteStream(e.streams[0], "Ao Vivo (Demo WebRTC)");
-
-        const offer = await loopbackHostPC.createOffer();
-        await loopbackHostPC.setLocalDescription(offer);
-        await nativePeerConn.setRemoteDescription(offer);
-
-        const answer = await nativePeerConn.createAnswer();
-        await nativePeerConn.setLocalDescription(answer);
-        await loopbackHostPC.setRemoteDescription(answer);
-
-        switchToLiveView('TÉCNICO (DEMO)', 'DEMO-P2P');
-        document.getElementById('techToolbar').classList.remove('hidden');
-        document.getElementById('techClickCapture').classList.remove('hidden');
-        setTechTool('pointer');
-        showToast("Demo ativa! Teste o Ponteiro Guia, Desenho Livre e Chat.", "success");
-      } catch (err) {
-        showToast("Erro ao iniciar Demo WebRTC.", "error");
+    window.requestVideoRetry = function() {
+      if (currentRole !== 'tech') return;
+      if (activeDataConn && activeDataConn.open) {
+        addConnLog("Solicitando reenvio de vídeo ao cliente...", 'warn');
+        sendDataMessage({ type: 'request_video' });
+        showToast("Solicitação de vídeo enviada ao cliente.", "info");
+      } else if (currentRoomCode && signalingMode === 'cloud') {
+        addConnLog("Canal ainda não abriu. Tentando reconectar...", 'warn');
+        const hostPeerId = `acessoweb-remoto-${currentRoomCode}`;
+        if (peer && !peer.destroyed && peer.open) {
+          const conn = peer.connect(hostPeerId, { reliable: true });
+          activeDataConn = conn;
+          setupPeerDataConnection(conn);
+        }
       }
     };
 
-    // -------------------------------------------------------------
-    // 8. CANAL DE DADOS & MÍDIA (PEERJS E NATIVO)
-    // -------------------------------------------------------------
+    function monitorPeerConnectionIce(pc, labelPrefix) {
+      if (!pc) return;
+      pc.addEventListener('iceconnectionstatechange', () => {
+        const state = pc.iceConnectionState;
+        addConnLog(`${labelPrefix} → ICE: ${state}`, state === 'failed' ? 'err' : (state === 'connected' || state === 'completed' ? 'ok' : 'info'));
+        if (state === 'checking') {
+          updateConnStatusUI("Negociando Firewall/NAT...", "amber");
+        } else if (state === 'connected' || state === 'completed') {
+          // Verifica se fechou direto (P2P) ou via servidor TURN (Relay)
+          if (pc.getStats) {
+            pc.getStats().then((stats) => {
+              let viaRelay = false;
+              stats.forEach((report) => {
+                if (report.type === 'candidate-pair' && report.state === 'succeeded' && report.nominated) {
+                  const localCand = stats.get(report.localCandidateId);
+                  const remoteCand = stats.get(report.remoteCandidateId);
+                  if ((localCand && localCand.candidateType === 'relay') || (remoteCand && remoteCand.candidateType === 'relay')) {
+                    viaRelay = true;
+                  }
+                }
+              });
+              addConnLog(`${labelPrefix} estabelecido via ${viaRelay ? 'TURN Relay 443' : 'P2P Direto'}!`, 'ok');
+              updateConnStatusUI(viaRelay ? `${labelPrefix} (TURN 443)` : `${labelPrefix} (P2P Direto)`, "emerald");
+            }).catch(() => {});
+          }
+        } else if (state === 'failed') {
+          updateConnStatusUI("Bloqueado por Firewall/NAT", "rose");
+          addConnLog("ICE falhou! Verifique se AMBOS os lados têm TURN 443 ativo ou cadastre um TURN próprio.", 'err');
+          showToast("Conexão bloqueada pelo firewall. Verifique 'Firewall / TURN' nos dois computadores.", "error");
+        }
+      });
+    }
+
     function setupPeerDataConnection(conn) {
+      if (conn.peerConnection) monitorPeerConnectionIce(conn.peerConnection, "Dados");
       conn.on('open', () => {
-        updateConnStatusUI("Conectado (Nuvem P2P)", "emerald");
+        addConnLog("Canal de Dados (Chat/Controle) ABERTO!", 'ok');
+        updateConnStatusUI("Conectado (Aguardando vídeo...)", "emerald");
         startPingLoop();
         if (currentRole === 'host') {
           sendDataMessage({ type: 'bridge_status', online: isLocalBridgeOnline });
+        } else if (currentRole === 'tech') {
+          // Se o vídeo não chegar em 5s após o canal abrir, pede reenvio automaticamente
+          if (videoRetryTimer) clearTimeout(videoRetryTimer);
+          videoRetryTimer = setTimeout(() => {
+            const v = document.getElementById('remoteVideo');
+            if (!v || !v.srcObject) {
+              addConnLog("Vídeo ainda não chegou — solicitando reenvio automático...", 'warn');
+              sendDataMessage({ type: 'request_video' });
+            }
+          }, 5000);
         }
       });
       conn.on('data', (data) => handleIncomingDataMessage(data));
+      conn.on('error', (err) => {
+        addConnLog(`Erro no Canal de Dados: ${err.message || err}`, 'err');
+      });
       conn.on('close', () => {
         updateConnStatusUI("Desconectado", "rose");
+        addConnLog("Canal de Dados encerrado.", 'warn');
         showToast("A outra ponta encerrou a conexão.", "info");
       });
     }
 
     function setupPeerMediaCall(call) {
+      if (call.peerConnection) {
+        monitorPeerConnectionIce(call.peerConnection, "Vídeo");
+        // Fallback direto via ontrack caso o evento 'stream' do PeerJS atrase
+        call.peerConnection.addEventListener('track', (ev) => {
+          if (ev.streams && ev.streams[0]) {
+            attachRemoteStream(ev.streams[0], "Ao Vivo (Nuvem)");
+          }
+        });
+      }
       call.on('stream', (remoteStream) => {
-        attachRemoteStream(remoteStream, "Ao Vivo (Nuvem P2P)");
+        addConnLog("Stream de vídeo recebido! Renderizando tela...", 'ok');
+        attachRemoteStream(remoteStream, "Ao Vivo (Nuvem)");
+      });
+      call.on('error', (err) => {
+        addConnLog(`Erro na chamada de vídeo: ${err.message || err}`, 'err');
       });
     }
 
-    function setupNativeDataChannel(ch) {
-      nativeDataChannel = ch;
-      ch.onopen = () => {
-        startPingLoop();
-        if (currentRole === 'host') {
-          sendDataMessage({ type: 'bridge_status', online: isLocalBridgeOnline });
-        }
-      };
-      ch.onmessage = (e) => {
-        try { handleIncomingDataMessage(JSON.parse(e.data)); } catch (err) {}
-      };
-    }
-
-    function attachRemoteStream(stream, statusLabel) {
-      const videoEl = document.getElementById('remoteVideo');
-      videoEl.srcObject = stream;
-      document.getElementById('videoPlaceholder').classList.add('hidden');
-      updateConnStatusUI(statusLabel, "emerald");
-      videoEl.onloadedmetadata = () => {
-        document.getElementById('resVal').innerText = `${videoEl.videoWidth}x${videoEl.videoHeight}`;
-        resizeDrawCanvas();
-      };
-    }
-
+    // -------------------------------------------------------------
+    // 7. CANAL DE DADOS, MENSAGENS E FERRAMENTAS DO TÉCNICO
+    // -------------------------------------------------------------
     function sendDataMessage(obj) {
-      if (activeDataConn && activeDataConn.open) {
-        activeDataConn.send(obj);
-      } else if (nativeDataChannel && nativeDataChannel.readyState === 'open') {
-        nativeDataChannel.send(JSON.stringify(obj));
-      }
+      try {
+        if (activeDataConn && activeDataConn.open) {
+          activeDataConn.send(obj);
+        } else if (nativeDataChannel && nativeDataChannel.readyState === 'open') {
+          nativeDataChannel.send(JSON.stringify(obj));
+        }
+      } catch (e) {}
     }
 
-    function handleIncomingDataMessage(msg) {
-      if (!msg || !msg.type) return;
+    function handleIncomingDataMessage(raw) {
+      let msg = raw;
+      if (typeof raw === 'string') {
+        try { msg = JSON.parse(raw); } catch (e) { return; }
+      }
+      if (!msg || typeof msg !== 'object') return;
 
       if (msg.type === 'ping') {
         sendDataMessage({ type: 'pong', timestamp: msg.timestamp });
       } else if (msg.type === 'pong') {
         const latency = Math.max(1, Date.now() - msg.timestamp);
-        document.getElementById('pingVal').innerText = `${latency} ms`;
+        const pingEl = document.getElementById('pingVal');
+        if (pingEl) pingEl.innerText = `${latency} ms`;
       } else if (msg.type === 'chat') {
-        appendChatMessage(msg.sender, msg.text, msg.timestamp, false);
+        appendChatMessage(msg.sender || 'Remoto', msg.text || '', msg.timestamp || '', false);
       } else if (msg.type === 'pointer') {
         renderVisualPing(msg.x, msg.y, msg.label);
         playPingSound();
@@ -1263,53 +1980,242 @@ while ($listener.IsListening) {
       } else if (msg.type === 'bridge_status') {
         isRemoteBridgeOnline = !!msg.online;
         updateBridgeUI();
-        if (currentRole === 'tech' && isRemoteBridgeOnline) {
-          showToast("Cliente ativou o Controle Real! Você já pode controlar mouse e teclado.", "success");
+        if (currentRole === 'tech') {
+          showToast(
+            isRemoteBridgeOnline
+              ? "Cliente ativou o Controle Real! Você já pode usar Mouse e Teclado."
+              : "Controle Real desativado no cliente.",
+            isRemoteBridgeOnline ? "success" : "info"
+          );
         }
       } else if (msg.type === 'remote_input' && currentRole === 'host') {
         forwardCommandToLocalBridge(msg.cmd);
+      } else if (msg.type === 'request_video' && currentRole === 'host') {
+        if (peer && !peer.destroyed && activeDataConn && localMediaStream) {
+          addConnLog("Técnico solicitou reenvio de vídeo. Reenviando...", 'info');
+          const mediaCall = peer.call(activeDataConn.peer, localMediaStream);
+          activeMediaCall = mediaCall;
+          setupPeerMediaCall(mediaCall);
+        }
       }
     }
 
-    // -------------------------------------------------------------
-    // 9. INTERAÇÃO DO TÉCNICO: CONTROLE REAL / PONTEIRO / DESENHO
-    // -------------------------------------------------------------
     window.setTechTool = function(tool) {
       activeTechTool = tool;
-      const btnControl = document.getElementById('btnToolControl');
-      const btnPointer = document.getElementById('btnToolPointer');
+      const btnCtrl = document.getElementById('btnToolControl');
+      const btnPtr = document.getElementById('btnToolPointer');
       const btnDraw = document.getElementById('btnToolDraw');
       const btnClear = document.getElementById('btnClearDraw');
-      const labelSel = document.getElementById('pointerLabelSelect');
+      const ptrSel = document.getElementById('pointerLabelSelect');
       const layer = document.getElementById('techClickCapture');
 
-      const baseOff = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-slate-800 text-slate-300 border border-slate-700";
-      btnControl.className = baseOff;
-      btnPointer.className = baseOff;
-      btnDraw.className = baseOff;
-      btnClear.classList.add('hidden');
-      labelSel.classList.add('hidden');
+      const inactiveCls = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-slate-800 text-slate-300 border border-slate-700";
+      if (btnCtrl) btnCtrl.className = inactiveCls;
+      if (btnPtr) btnPtr.className = inactiveCls;
+      if (btnDraw) btnDraw.className = inactiveCls;
 
       if (tool === 'control') {
-        btnControl.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-emerald-600 text-white border border-emerald-500";
-        layer.style.cursor = 'default';
-        layer.focus();
-        if (!isRemoteBridgeOnline && currentRoomCode !== 'DEMO-P2P') {
-          showToast("Peça ao cliente para abrir o 'AtivarControleRemoto.bat' para liberar mouse e teclado.", "info");
+        if (btnCtrl) btnCtrl.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-emerald-600 text-white border border-emerald-500";
+        if (layer) { layer.style.cursor = 'default'; layer.focus(); }
+        if (btnClear) btnClear.classList.add('hidden');
+        if (ptrSel) ptrSel.classList.add('hidden');
+        if (!isRemoteBridgeOnline) {
+          showToast("Para controlar o mouse/teclado, peça ao cliente para abrir o AtivarControleRemoto.bat.", "info");
         }
-      } else if (tool === 'pointer') {
-        btnPointer.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-sky-600 text-white border border-sky-500";
-        labelSel.classList.remove('hidden');
-        layer.style.cursor = 'crosshair';
       } else if (tool === 'draw') {
-        btnDraw.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-amber-600 text-white border border-amber-500";
-        btnClear.classList.remove('hidden');
-        layer.style.cursor = 'cell';
+        if (btnDraw) btnDraw.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-amber-600 text-white border border-amber-500";
+        if (layer) layer.style.cursor = 'crosshair';
+        if (btnClear) btnClear.classList.remove('hidden');
+        if (ptrSel) ptrSel.classList.add('hidden');
+      } else {
+        if (btnPtr) btnPtr.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-sky-600 text-white border border-sky-500";
+        if (layer) layer.style.cursor = 'crosshair';
+        if (btnClear) btnClear.classList.add('hidden');
+        if (ptrSel) ptrSel.classList.remove('hidden');
       }
     };
 
+    // -------------------------------------------------------------
+    // 8. DEMO INTEGRADA (LOOPBACK WEBRTC LOCAL NA MESMA TELA)
+    // -------------------------------------------------------------
+    window.startIntegratedLoopbackDemo = async function() {
+      try {
+        disconnectSession(true);
+        resetConnLog();
+        currentRole = 'tech';
+        localMediaStream = createSimulatedCanvasStream();
+
+        loopbackHostPC = new RTCPeerConnection();
+        nativePeerConn = new RTCPeerConnection();
+
+        loopbackHostPC.onicecandidate = (e) => {
+          if (e.candidate) nativePeerConn.addIceCandidate(e.candidate).catch(() => {});
+        };
+        nativePeerConn.onicecandidate = (e) => {
+          if (e.candidate) loopbackHostPC.addIceCandidate(e.candidate).catch(() => {});
+        };
+
+        localMediaStream.getTracks().forEach(t => loopbackHostPC.addTrack(t, localMediaStream));
+
+        loopbackHostChannel = loopbackHostPC.createDataChannel('demo-data');
+        loopbackHostChannel.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'ping') {
+              loopbackHostChannel.send(JSON.stringify({ type: 'pong', timestamp: msg.timestamp }));
+            } else if (msg.type === 'chat') {
+              setTimeout(() => {
+                if (loopbackHostChannel && loopbackHostChannel.readyState === 'open') {
+                  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                  loopbackHostChannel.send(JSON.stringify({
+                    type: 'chat',
+                    sender: 'Cliente (Demo)',
+                    text: 'Recebi sua mensagem: "' + msg.text + '"',
+                    timestamp: timeStr
+                  }));
+                }
+              }, 700);
+            }
+          } catch (e) {}
+        };
+
+        nativePeerConn.ondatachannel = (ev) => {
+          setupNativeDataChannel(ev.channel);
+        };
+        nativePeerConn.ontrack = (ev) => {
+          if (ev.streams && ev.streams[0]) {
+            attachRemoteStream(ev.streams[0], "Ao Vivo (Demo WebRTC)");
+          }
+        };
+
+        const offer = await loopbackHostPC.createOffer();
+        await loopbackHostPC.setLocalDescription(offer);
+        await nativePeerConn.setRemoteDescription(offer);
+        const answer = await nativePeerConn.createAnswer();
+        await nativePeerConn.setLocalDescription(answer);
+        await loopbackHostPC.setRemoteDescription(answer);
+
+        switchToLiveView('TÉCNICO (DEMO)', 'DEMO-01');
+        document.getElementById('techToolbar').classList.remove('hidden');
+        document.getElementById('techClickCapture').classList.remove('hidden');
+        document.getElementById('quickMacrosContainer').classList.remove('hidden');
+        setTechTool('pointer');
+        showToast("Demo WebRTC iniciada! Teste o Ponteiro Guia, Desenho, Tela Cheia e Chat.", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Erro ao iniciar Demo Integrada.", "error");
+      }
+    };
+
+    function setupNativeDataChannel(channel) {
+      nativeDataChannel = channel;
+      channel.onopen = () => {
+        updateConnStatusUI("Conectado (Canal P2P)", "emerald");
+        startPingLoop();
+      };
+      channel.onmessage = (ev) => handleIncomingDataMessage(ev.data);
+      channel.onclose = () => updateConnStatusUI("Desconectado", "rose");
+    }
+
+    function attachRemoteStream(stream, statusLabel) {
+      if (videoRetryTimer) {
+        clearTimeout(videoRetryTimer);
+        videoRetryTimer = null;
+      }
+      const videoEl = document.getElementById('remoteVideo');
+      if (videoEl.srcObject !== stream) {
+        videoEl.srcObject = stream;
+      }
+      videoEl.play().catch(() => {});
+      document.getElementById('videoPlaceholder').classList.add('hidden');
+      updateConnStatusUI(statusLabel, "emerald");
+
+      const updateMetaAndBounds = () => {
+        if (videoEl.videoWidth && videoEl.videoHeight) {
+          document.getElementById('resVal').innerText = `${videoEl.videoWidth}x${videoEl.videoHeight}`;
+        }
+        syncVideoOverlayBounds();
+      };
+
+      videoEl.onloadedmetadata = updateMetaAndBounds;
+      videoEl.onloadeddata = updateMetaAndBounds;
+      videoEl.onplaying = updateMetaAndBounds;
+      videoEl.onresize = updateMetaAndBounds;
+      if (videoEl.readyState >= 1) updateMetaAndBounds();
+    }
+
+    // -------------------------------------------------------------
+    // 9. MAPEAMENTO PRECISO DE COORDENADAS, PONTEIRO E DESENHO
+    // -------------------------------------------------------------
+    function getVideoContentRect() {
+      const videoEl = document.getElementById('remoteVideo');
+      if (!videoEl) return null;
+      const vRect = videoEl.getBoundingClientRect();
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      if (!vw || !vh || !vRect.width || !vRect.height) return vRect;
+
+      const videoRatio = vw / vh;
+      const elemRatio = vRect.width / vRect.height;
+      let renderW, renderH, offsetX, offsetY;
+
+      if (videoFitMode === 'cover') {
+        if (elemRatio > videoRatio) {
+          renderW = vRect.width;
+          renderH = vRect.width / videoRatio;
+          offsetX = vRect.left;
+          offsetY = vRect.top - (renderH - vRect.height) / 2;
+        } else {
+          renderH = vRect.height;
+          renderW = vRect.height * videoRatio;
+          offsetX = vRect.left - (renderW - vRect.width) / 2;
+          offsetY = vRect.top;
+        }
+      } else {
+        // Modo 'contain': desconta exatamente as faixas pretas (letterbox/pillarbox)
+        if (elemRatio > videoRatio) {
+          renderH = vRect.height;
+          renderW = vRect.height * videoRatio;
+          offsetX = vRect.left + (vRect.width - renderW) / 2;
+          offsetY = vRect.top;
+        } else {
+          renderW = vRect.width;
+          renderH = vRect.width / videoRatio;
+          offsetX = vRect.left;
+          offsetY = vRect.top + (vRect.height - renderH) / 2;
+        }
+      }
+
+      return { left: offsetX, top: offsetY, width: renderW, height: renderH };
+    }
+
+    function syncVideoOverlayBounds() {
+      const stage = document.getElementById('videoStageContainer');
+      const contentRect = getVideoContentRect();
+      if (!stage || !contentRect) return;
+
+      const stageRect = stage.getBoundingClientRect();
+      const relLeft = Math.max(0, contentRect.left - stageRect.left - stage.clientLeft);
+      const relTop = Math.max(0, contentRect.top - stageRect.top - stage.clientTop);
+      const relWidth = Math.min(stage.clientWidth, contentRect.width);
+      const relHeight = Math.min(stage.clientHeight, contentRect.height);
+
+      ['techClickCapture', 'drawCanvas', 'pingLayer'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.left = `${relLeft}px`;
+        el.style.top = `${relTop}px`;
+        el.style.width = `${relWidth}px`;
+        el.style.height = `${relHeight}px`;
+        el.style.right = 'auto';
+        el.style.bottom = 'auto';
+      });
+
+      resizeDrawCanvas();
+    }
+
     function getRelativeCoords(e, el) {
-      const rect = el.getBoundingClientRect();
+      const rect = getVideoContentRect() || el.getBoundingClientRect();
       const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
       return { x, y };
@@ -1317,12 +2223,18 @@ while ($listener.IsListening) {
 
     function setupTechInteractionHandlers() {
       const layer = document.getElementById('techClickCapture');
+      const stage = document.getElementById('videoStageContainer');
+      const videoEl = document.getElementById('remoteVideo');
+
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => syncVideoOverlayBounds());
+        if (stage) ro.observe(stage);
+        if (videoEl) ro.observe(videoEl);
+      }
 
       layer.addEventListener('contextmenu', (e) => {
         if (activeTechTool === 'control') {
           e.preventDefault();
-          const pt = getRelativeCoords(e, layer);
-          sendDataMessage({ type: 'remote_input', cmd: { action: 'click', button: 2, x: pt.x, y: pt.y } });
         }
       });
 
@@ -1336,16 +2248,18 @@ while ($listener.IsListening) {
         } else if (activeTechTool === 'draw') {
           isDrawing = true;
           lastDrawPt = pt;
-        } else if (activeTechTool === 'control' && e.button === 0) {
+        } else if (activeTechTool === 'control') {
+          e.preventDefault();
           layer.focus();
-          sendDataMessage({ type: 'remote_input', cmd: { action: 'click', button: 0, x: pt.x, y: pt.y } });
+          sendDataMessage({ type: 'remote_input', cmd: { action: 'mousedown', button: e.button, x: pt.x, y: pt.y } });
         }
       });
 
-      layer.addEventListener('dblclick', (e) => {
+      layer.addEventListener('mouseup', (e) => {
         if (activeTechTool === 'control') {
+          e.preventDefault();
           const pt = getRelativeCoords(e, layer);
-          sendDataMessage({ type: 'remote_input', cmd: { action: 'dblclick', x: pt.x, y: pt.y } });
+          sendDataMessage({ type: 'remote_input', cmd: { action: 'mouseup', button: e.button, x: pt.x, y: pt.y } });
         }
       });
 
@@ -1357,7 +2271,7 @@ while ($listener.IsListening) {
           lastDrawPt = pt;
         } else if (activeTechTool === 'control') {
           const now = Date.now();
-          if (now - lastMoveSentAt > 45) {
+          if (now - lastMoveSentAt > 20) {
             lastMoveSentAt = now;
             sendDataMessage({ type: 'remote_input', cmd: { action: 'move', x: pt.x, y: pt.y } });
           }
@@ -1383,15 +2297,15 @@ while ($listener.IsListening) {
         }
       });
 
-      window.addEventListener('resize', resizeDrawCanvas);
+      window.addEventListener('resize', syncVideoOverlayBounds);
     }
 
     function resizeDrawCanvas() {
       const canvas = document.getElementById('drawCanvas');
       if (!canvas) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      canvas.width = rect.width || 800;
-      canvas.height = rect.height || 500;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width) || 800;
+      canvas.height = Math.round(rect.height) || 500;
     }
 
     function drawSegmentOnCanvas(x1, y1, x2, y2) {
@@ -1472,7 +2386,7 @@ while ($listener.IsListening) {
             if (e.candidate) broadcastChannel.postMessage({ type: 'ICE', room: currentRoomCode, candidate: e.candidate.toJSON(), from: 'host' });
           };
           localMediaStream.getTracks().forEach(t => nativePeerConn.addTrack(t, localMediaStream));
-          setupNativeDataChannel(nativePeerConn.createDataChannel('support'));
+          setupNativeDataChannel(nativePeerConn.createDataChannel('local-data'));
           const offer = await nativePeerConn.createOffer();
           await nativePeerConn.setLocalDescription(offer);
           broadcastChannel.postMessage({ type: 'OFFER', room: currentRoomCode, sdp: offer });
@@ -1482,16 +2396,17 @@ while ($listener.IsListening) {
             if (e.candidate) broadcastChannel.postMessage({ type: 'ICE', room: currentRoomCode, candidate: e.candidate.toJSON(), from: 'tech' });
           };
           nativePeerConn.ondatachannel = (e) => setupNativeDataChannel(e.channel);
-          nativePeerConn.ontrack = (e) => attachRemoteStream(e.streams[0], "Ao Vivo (Local 2 Abas)");
+          nativePeerConn.ontrack = (e) => attachRemoteStream(e.streams[0], "Ao Vivo (Local)");
           await nativePeerConn.setRemoteDescription(msg.sdp);
           const answer = await nativePeerConn.createAnswer();
           await nativePeerConn.setLocalDescription(answer);
           broadcastChannel.postMessage({ type: 'ANSWER', room: currentRoomCode, sdp: answer });
         } else if (msg.type === 'ANSWER' && currentRole === 'host' && nativePeerConn) {
           await nativePeerConn.setRemoteDescription(msg.sdp);
-          updateConnStatusUI("Conectado (Local 2 Abas)", "emerald");
-        } else if (msg.type === 'ICE' && nativePeerConn && msg.from !== currentRole) {
-          nativePeerConn.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+        } else if (msg.type === 'ICE' && nativePeerConn) {
+          if ((msg.from === 'host' && currentRole === 'tech') || (msg.from === 'tech' && currentRole === 'host')) {
+            try { await nativePeerConn.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch (e) {}
+          }
         }
       };
     }
@@ -1500,15 +2415,15 @@ while ($listener.IsListening) {
       try {
         localMediaStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
         currentRole = 'host';
-        nativePeerConn = new RTCPeerConnection(rtcIceConfig);
+        nativePeerConn = new RTCPeerConnection(getRtcIceConfig());
         localMediaStream.getTracks().forEach(t => nativePeerConn.addTrack(t, localMediaStream));
-        setupNativeDataChannel(nativePeerConn.createDataChannel('manual'));
+        setupNativeDataChannel(nativePeerConn.createDataChannel('manual-data'));
         const offer = await nativePeerConn.createOffer();
         await nativePeerConn.setLocalDescription(offer);
         nativePeerConn.onicegatheringstatechange = () => {
           if (nativePeerConn.iceGatheringState === 'complete') {
             document.getElementById('manualLocalSDP').value = btoa(JSON.stringify(nativePeerConn.localDescription));
-            showToast("Oferta SDP gerada! Envie para o técnico.", "success");
+            showToast("Oferta gerada! Copie e envie ao técnico.", "success");
           }
         };
       } catch (e) {
@@ -1521,13 +2436,14 @@ while ($listener.IsListening) {
         const raw = document.getElementById('manualRemoteSDP').value.trim();
         if (!raw) return showToast("Cole a oferta do cliente primeiro.", "error");
         currentRole = 'tech';
-        nativePeerConn = new RTCPeerConnection(rtcIceConfig);
+        nativePeerConn = new RTCPeerConnection(getRtcIceConfig());
         nativePeerConn.ondatachannel = (e) => setupNativeDataChannel(e.channel);
         nativePeerConn.ontrack = (e) => {
           toggleModal('modalManualSDP', false);
           switchToLiveView('TÉCNICO', 'MANUAL');
           document.getElementById('techToolbar').classList.remove('hidden');
           document.getElementById('techClickCapture').classList.remove('hidden');
+          document.getElementById('quickMacrosContainer').classList.remove('hidden');
           attachRemoteStream(e.streams[0], "Ao Vivo (SDP Manual)");
         };
         await nativePeerConn.setRemoteDescription(JSON.parse(atob(raw)));
@@ -1553,6 +2469,7 @@ while ($listener.IsListening) {
         switchToLiveView('CLIENTE', 'MANUAL');
         document.getElementById('hostPreviewOverlay').classList.remove('hidden');
         document.getElementById('videoPlaceholder').classList.add('hidden');
+        document.getElementById('quickMacrosContainer').classList.add('hidden');
         showToast("Conexão Manual estabelecida!", "success");
       } catch (e) {
         showToast("Erro ao finalizar conexão manual.", "error");
@@ -1610,7 +2527,7 @@ while ($listener.IsListening) {
         ctx.fillRect(0, 0, canvas.width, 48);
         ctx.fillStyle = '#38bdf8';
         ctx.font = 'bold 18px Inter, sans-serif';
-        ctx.fillText('Área de Trabalho Simulada — AcessoWeb Remoto', 24, 30);
+        ctx.fillText('Área de Trabalho Simulada — Acesso Remoto Ottimize', 24, 30);
 
         // Cartão central animado
         ctx.fillStyle = '#1e293b';
@@ -1667,7 +2584,52 @@ while ($listener.IsListening) {
         v.classList.add('object-contain');
         txt.innerText = 'Ajustar';
       }
+      setTimeout(syncVideoOverlayBounds, 50);
     };
+
+    window.toggleFullscreen = function() {
+      const stage = document.getElementById('videoStageContainer');
+      if (!stage) return;
+
+      const isFull = document.fullscreenElement || document.webkitFullscreenElement;
+      try {
+        if (!isFull) {
+          if (stage.requestFullscreen) {
+            stage.requestFullscreen();
+          } else if (stage.webkitRequestFullscreen) {
+            stage.webkitRequestFullscreen();
+          } else {
+            showToast("Seu navegador não suporta o modo Tela Cheia.", "error");
+          }
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        showToast("Não foi possível alternar a Tela Cheia neste ambiente.", "error");
+      }
+    };
+
+    function handleFullscreenChange() {
+      const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const btnText = document.getElementById('fullscreenBtnText');
+      if (btnText) {
+        btnText.innerText = isFull ? 'Sair Tela Cheia' : 'Tela Cheia';
+      }
+      setTimeout(() => {
+        syncVideoOverlayBounds();
+        if (isFull && activeTechTool === 'control') {
+          const layer = document.getElementById('techClickCapture');
+          if (layer) layer.focus();
+        }
+      }, 150);
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
 
     window.captureScreenshot = function() {
       const v = document.getElementById('remoteVideo');
@@ -1719,7 +2681,7 @@ while ($listener.IsListening) {
     window.disconnectSession = function(silent = false) {
       if (sessionTimerInterval) clearInterval(sessionTimerInterval);
       if (pingInterval) clearInterval(pingInterval);
-
+      if (videoRetryTimer) { clearTimeout(videoRetryTimer); videoRetryTimer = null; }
       if (activeDataConn) { try { activeDataConn.close(); } catch(e){} activeDataConn = null; }
       if (activeMediaCall) { try { activeMediaCall.close(); } catch(e){} activeMediaCall = null; }
       if (localMediaStream) { localMediaStream.getTracks().forEach(t => t.stop()); localMediaStream = null; }
@@ -1737,6 +2699,11 @@ while ($listener.IsListening) {
       document.getElementById('techClickCapture').classList.add('hidden');
       document.getElementById('hostPreviewOverlay').classList.add('hidden');
       document.getElementById('videoPlaceholder').classList.remove('hidden');
+
+      // Garante que a Nuvem volte a ficar pronta após encerrar uma sessão
+      if (signalingMode === 'cloud' && !isRestrictedPreview() && (!peer || peer.destroyed || peer.disconnected)) {
+        initPeerCloud();
+      }
 
       if (!silent) showToast("Sessão encerrada com sucesso.", "info");
     };
