@@ -2248,7 +2248,7 @@ try {
       }
 
       const revealVideoWhenReady = () => {
-        if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+        if (videoEl.videoWidth > 16 && videoEl.videoHeight > 16) {
           if (videoRetryTimer) {
             clearTimeout(videoRetryTimer);
             videoRetryTimer = null;
@@ -2264,10 +2264,83 @@ try {
       videoEl.onloadeddata = revealVideoWhenReady;
       videoEl.onplaying = revealVideoWhenReady;
       videoEl.onresize = revealVideoWhenReady;
-      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+      if (videoEl.readyState >= 2 && videoEl.videoWidth > 16 && videoEl.videoHeight > 16) {
         revealVideoWhenReady();
       } else {
         updateConnStatusUI("Aguardando imagem do vídeo...", "amber");
+      }
+    }
+
+    // -------------------------------------------------------------
+    // 7. CANAL DE DADOS (CHAT, PONTEIRO, DESENHO E CONTROLE REAL)
+    // -------------------------------------------------------------
+    function isDataChannelReady() {
+      return !!(
+        (activeDataConn && activeDataConn.open) ||
+        (nativeDataChannel && nativeDataChannel.readyState === 'open')
+      );
+    }
+
+    function sendDataMessage(obj) {
+      try {
+        if (activeDataConn && activeDataConn.open) {
+          activeDataConn.send(obj);
+          return true;
+        }
+        if (nativeDataChannel && nativeDataChannel.readyState === 'open') {
+          nativeDataChannel.send(JSON.stringify(obj));
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function handleIncomingDataMessage(raw) {
+      let msg = raw;
+      if (typeof raw === 'string') {
+        try { msg = JSON.parse(raw); } catch (e) { return; }
+      }
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'ping') {
+        sendDataMessage({ type: 'pong', timestamp: msg.timestamp || Date.now() });
+      } else if (msg.type === 'pong') {
+        const latency = Math.max(1, Date.now() - (msg.timestamp || Date.now()));
+        const pingEl = document.getElementById('pingVal');
+        if (pingEl) pingEl.innerText = `${latency} ms`;
+      } else if (msg.type === 'chat') {
+        appendChatMessage(msg.sender || 'Remoto', msg.text || '', msg.timestamp || '', false);
+      } else if (msg.type === 'pointer') {
+        renderVisualPing(msg.x, msg.y, msg.label);
+        playPingSound();
+      } else if (msg.type === 'draw') {
+        drawSegmentOnCanvas(msg.x1, msg.y1, msg.x2, msg.y2);
+      } else if (msg.type === 'clear_draw') {
+        clearRemoteDrawings(false);
+      } else if (msg.type === 'bridge_status') {
+        const wasOnline = isRemoteBridgeOnline;
+        isRemoteBridgeOnline = !!msg.online;
+        updateBridgeUI();
+        if (currentRole === 'tech' && isRemoteBridgeOnline !== wasOnline) {
+          showToast(
+            isRemoteBridgeOnline
+              ? "Cliente ativou o Controle Real! Mouse e Teclado liberados."
+              : "Controle Real desativado no cliente.",
+            isRemoteBridgeOnline ? "success" : "info"
+          );
+          if (isRemoteBridgeOnline) {
+            setTechTool('control');
+          }
+        }
+      } else if (msg.type === 'request_bridge_status' && currentRole === 'host') {
+        checkLocalBridgeNow(true);
+      } else if (msg.type === 'remote_input' && currentRole === 'host') {
+        forwardCommandToLocalBridge(msg.cmd);
+      } else if ((msg.type === 'tech_ready' || msg.type === 'request_video') && currentRole === 'host') {
+        checkLocalBridgeNow(true);
+        if (activeDataConn && localMediaStream) {
+          sendHostVideoToTech(activeDataConn.peer, msg.type === 'request_video');
+        }
       }
     }
 
