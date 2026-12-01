@@ -472,6 +472,16 @@
             <p class="text-xs text-slate-400 mt-1 max-w-md">
               Mantenha esta aba aberta durante o atendimento. Você pode encerrar a transmissão a qualquer momento.
             </p>
+            <!-- Aviso em tempo real do Ponteiro Guia do Técnico -->
+            <div id="hostPointerBanner" class="hidden mt-4 p-3.5 rounded-xl bg-sky-950/85 border border-sky-400/50 max-w-md w-full shadow-lg shadow-sky-500/15 transition-all">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Orientação do Técnico
+                </span>
+                <span id="hostPointerTime" class="text-[10px] font-mono text-sky-200/80">--:--</span>
+              </div>
+              <p id="hostPointerText" class="text-sm sm:text-base font-extrabold text-white text-left">Clique Aqui</p>
+            </div>
             <div class="mt-4 p-3.5 rounded-xl bg-slate-900 border border-slate-800 max-w-md w-full flex flex-col sm:flex-row items-center justify-between gap-3">
               <div class="text-left">
                 <span id="hostBridgeStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Aguardando Ativador</span>
@@ -1302,9 +1312,15 @@ exit /b
 $ErrorActionPreference = 'Stop'
 try {
     Add-Type -AssemblyName System.Windows.Forms
-    Add-Type @"
+    Add-Type -AssemblyName System.Drawing
+    Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @"
 using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows.Forms;
+
 public class RemoteInput {
     [DllImport("user32.dll")]
     public static extern void mouse_event(uint dwFlags, int dx, int dy, int dwData, UIntPtr dwExtraInfo);
@@ -1354,6 +1370,89 @@ public class RemoteInput {
     }
     public static void Scroll(int delta) {
         mouse_event(WHEEL, 0, 0, delta, UIntPtr.Zero);
+    }
+}
+
+public class PointerOverlayForm : Form {
+    private string labelText;
+    private System.Windows.Forms.Timer closeTimer;
+
+    protected override bool ShowWithoutActivation {
+        get { return true; }
+    }
+
+    protected override CreateParams CreateParams {
+        get {
+            CreateParams cp = base.CreateParams;
+            cp.ExStyle |= 0x08000000 | 0x00000020 | 0x00000080; // NOACTIVATE | TRANSPARENT | TOOLWINDOW
+            return cp;
+        }
+    }
+
+    public PointerOverlayForm(int screenX, int screenY, string text) {
+        this.labelText = string.IsNullOrWhiteSpace(text) ? "Clique Aqui" : text;
+        this.FormBorderStyle = FormBorderStyle.None;
+        this.ShowInTaskbar = false;
+        this.TopMost = true;
+        this.StartPosition = FormStartPosition.Manual;
+        this.BackColor = Color.Magenta;
+        this.TransparencyKey = Color.Magenta;
+        this.DoubleBuffered = true;
+        this.Size = new Size(340, 140);
+        this.Location = new Point(screenX - 170, screenY - 90);
+
+        this.closeTimer = new System.Windows.Forms.Timer();
+        this.closeTimer.Interval = 2600;
+        this.closeTimer.Tick += (s, e) => {
+            this.closeTimer.Stop();
+            this.Close();
+        };
+        this.Shown += (s, e) => this.closeTimer.Start();
+    }
+
+    protected override void OnPaint(PaintEventArgs e) {
+        base.OnPaint(e);
+        Graphics g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+
+        // Anel azul guia no ponto exato do clique
+        using (Pen outerPen = new Pen(Color.FromArgb(255, 56, 189, 248), 5f))
+        using (Pen innerPen = new Pen(Color.White, 2f)) {
+            g.DrawEllipse(outerPen, 142, 62, 56, 56);
+            g.DrawEllipse(innerPen, 154, 74, 32, 32);
+        }
+
+        // Etiqueta com a informacao do tecnico acima do anel
+        using (Font f = new Font("Segoe UI", 11f, FontStyle.Bold)) {
+            SizeF textSize = g.MeasureString(this.labelText, f);
+            int padX = 14, padY = 6;
+            int boxW = Math.Min(320, (int)Math.Ceiling(textSize.Width) + padX * 2);
+            int boxH = (int)Math.Ceiling(textSize.Height) + padY * 2;
+            int boxX = (this.Width - boxW) / 2;
+            int boxY = Math.Max(4, 54 - boxH);
+
+            using (SolidBrush bg = new SolidBrush(Color.FromArgb(255, 2, 132, 199)))
+            using (Pen border = new Pen(Color.White, 2f))
+            using (SolidBrush fg = new SolidBrush(Color.White)) {
+                g.FillRectangle(bg, boxX, boxY, boxW, boxH);
+                g.DrawRectangle(border, boxX, boxY, boxW, boxH);
+                g.DrawString(this.labelText, f, fg, boxX + padX, boxY + padY);
+            }
+        }
+    }
+
+    public static void ShowAt(double nx, double ny, string text) {
+        Rectangle bounds = Screen.PrimaryScreen.Bounds;
+        int sx = bounds.Left + (int)Math.Round(Math.Max(0.0, Math.Min(1.0, nx)) * bounds.Width);
+        int sy = bounds.Top + (int)Math.Round(Math.Max(0.0, Math.Min(1.0, ny)) * bounds.Height);
+        Thread t = new Thread(() => {
+            try {
+                Application.Run(new PointerOverlayForm(sx, sy, text));
+            } catch {}
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.IsBackground = true;
+        t.Start();
     }
 }
 "@
@@ -1481,6 +1580,9 @@ function Handle-Client($client) {
                     [RemoteInput]::DoubleClick($nx, $ny)
                 } elseif ($data.action -eq "scroll") {
                     [RemoteInput]::Scroll([int](-$data.deltaY))
+                } elseif ($data.action -eq "pointer") {
+                    $lbl = if ($null -ne $data.label -and "$($data.label)".Trim() -ne "") { [string]$data.label } else { "Clique Aqui" }
+                    [PointerOverlayForm]::ShowAt($nx, $ny, $lbl)
                 } elseif ($data.action -eq "key") {
                     $k = [string]$data.key
                     switch ($k) {
@@ -2352,8 +2454,18 @@ try {
       } else if (msg.type === 'chat') {
         appendChatMessage(msg.sender || 'Remoto', msg.text || '', msg.timestamp || '', false);
       } else if (msg.type === 'pointer') {
-        renderVisualPing(msg.x, msg.y, msg.label);
+        const pointerLabel = msg.label || 'Clique Aqui';
+        renderVisualPing(msg.x, msg.y, pointerLabel);
         playPingSound();
+        if (currentRole === 'host') {
+          showHostPointerNotice(pointerLabel);
+          forwardCommandToLocalBridge({
+            action: 'pointer',
+            x: msg.x,
+            y: msg.y,
+            label: pointerLabel
+          });
+        }
       } else if (msg.type === 'draw') {
         drawSegmentOnCanvas(msg.x1, msg.y1, msg.x2, msg.y2);
       } else if (msg.type === 'clear_draw') {
@@ -2613,6 +2725,7 @@ try {
 
     function renderVisualPing(relX, relY, labelText) {
       const layer = document.getElementById('pingLayer');
+      if (!layer) return;
       const ring = document.createElement('div');
       ring.className = 'pointer-ring';
       ring.style.left = `${relX * 100}%`;
@@ -2627,8 +2740,27 @@ try {
       layer.appendChild(ring);
       layer.appendChild(lbl);
 
-      setTimeout(() => { lbl.style.opacity = '0'; }, 1600);
-      setTimeout(() => { ring.remove(); lbl.remove(); }, 2100);
+      setTimeout(() => { lbl.style.opacity = '0'; }, 2400);
+      setTimeout(() => { ring.remove(); lbl.remove(); }, 2900);
+    }
+
+    function showHostPointerNotice(labelText) {
+      const text = labelText || 'Clique Aqui';
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const banner = document.getElementById('hostPointerBanner');
+      const txtEl = document.getElementById('hostPointerText');
+      const timeEl = document.getElementById('hostPointerTime');
+
+      if (banner && txtEl) {
+        txtEl.innerText = text;
+        if (timeEl) timeEl.innerText = timeStr;
+        banner.classList.remove('hidden');
+        banner.classList.add('ring-2', 'ring-sky-400');
+        setTimeout(() => banner.classList.remove('ring-2', 'ring-sky-400'), 1400);
+      }
+
+      showToast(`Técnico indicou na tela: "${text}"`, 'info');
+      appendChatMessage('Ponteiro Guia', `Técnico marcou na tela: "${text}"`, timeStr.slice(0, 5), false);
     }
 
     function playPingSound() {
@@ -2866,6 +2998,8 @@ try {
       document.getElementById('techToolbar').classList.add('hidden');
       document.getElementById('techClickCapture').classList.add('hidden');
       document.getElementById('hostPreviewOverlay').classList.add('hidden');
+      const hostPtrBanner = document.getElementById('hostPointerBanner');
+      if (hostPtrBanner) hostPtrBanner.classList.add('hidden');
       document.getElementById('videoPlaceholder').classList.remove('hidden');
 
       if (signalingMode === 'cloud' && !isRestrictedPreview() && (!peer || peer.destroyed || peer.disconnected)) {
