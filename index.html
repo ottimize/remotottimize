@@ -512,6 +512,9 @@
               <button onclick="openTurnModal()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition flex items-center gap-1.5">
                 <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Firewall / TURN
               </button>
+              <button onclick="copyConnLog()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Log
+              </button>
             </div>
           </div>
         </div>
@@ -729,7 +732,6 @@
 
       if (clientView) clientView.classList.toggle('hidden', isTech);
       if (techView) techView.classList.toggle('hidden', !isTech);
-
       if (switcher) switcher.classList.toggle('hidden', isPortalLockedByUrl);
 
       if (tabClient && tabTech) {
@@ -828,36 +830,36 @@
       }
     }
 
-    function getRtcIceConfig() {
+    function getRtcIceConfig(forceRelayOverride = null) {
+      const useRelayOnly = forceRelayOverride !== null ? !!forceRelayOverride : !!turnSettings.forceRelay;
+
       const turnTls443Servers = [
         {
           urls: [
             'turns:openrelay.metered.ca:443?transport=tcp',
-            'turn:openrelay.metered.ca:443?transport=tcp'
+            'turn:openrelay.metered.ca:443?transport=tcp',
+            'turn:openrelay.metered.ca:80?transport=tcp'
           ],
           username: 'openrelayproject',
           credential: 'openrelayproject'
         },
         {
           urls: [
-            'turns:standard.relay.metered.ca:443?transport=tcp',
-            'turn:standard.relay.metered.ca:443?transport=tcp'
+            'turn:openrelay.metered.ca:443',
+            'turn:openrelay.metered.ca:80'
           ],
-          username: 'e8dd65b92f6dde6443d33b8a',
-          credential: '3B3C7s6X+h3t32B+'
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
         }
       ];
 
-      const servers = turnSettings.forceRelay
+      const servers = useRelayOnly
         ? [...turnTls443Servers]
         : [
             { urls: 'stun:stun.l.google.com:19302' },
-            ...turnTls443Servers,
-            {
-              urls: 'turn:openrelay.metered.ca:443',
-              username: 'openrelayproject',
-              credential: 'openrelayproject'
-            }
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun.cloudflare.com:3478' },
+            ...turnTls443Servers
           ];
 
       if (turnSettings.customUrl) {
@@ -869,7 +871,7 @@
 
       return {
         iceServers: servers,
-        iceTransportPolicy: turnSettings.forceRelay ? 'relay' : 'all',
+        iceTransportPolicy: useRelayOnly ? 'relay' : 'all',
         iceCandidatePoolSize: 2
       };
     }
@@ -895,6 +897,25 @@
       const box = document.getElementById('liveConnLog');
       if (box) box.innerHTML = '';
     }
+
+    window.copyConnLog = function() {
+      const box = document.getElementById('liveConnLog');
+      const text = box ? box.innerText.trim() : '';
+      if (!text) return showToast("Nenhum log disponível ainda.", "info");
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast("Log de diagnóstico copiado!", "success");
+      } catch (e) {
+        showToast("Não foi possível copiar o log.", "error");
+      }
+      document.body.removeChild(temp);
+    };
 
     window.openTurnModal = function() {
       document.getElementById('chkForceTurnRelay').checked = !!turnSettings.forceRelay;
@@ -1009,6 +1030,7 @@
     let dataRetryTimer = null;
     let dataRetryCount = 0;
     let videoRetryCount = 0;
+    let autoRelayFallbackUsed = false;
     let sessionStartTime = null;
     let videoFitMode = 'contain';
 
@@ -1727,16 +1749,16 @@ try {
             };
 
             if (conn.open) {
-              setTimeout(triggerHostVideoCall, 300);
+              setTimeout(triggerHostVideoCall, 250);
             } else {
               conn.on('open', () => {
-                setTimeout(triggerHostVideoCall, 300);
+                setTimeout(triggerHostVideoCall, 250);
               });
             }
-            // Fallback caso o canal de dados demore mais que 4s mas a sinalização já esteja pronta
+            // Envia o vídeo em paralelo após 2s caso o canal de dados ainda esteja negociando ICE
             setTimeout(() => {
               if (!videoSent && activeDataConn === conn) triggerHostVideoCall();
-            }, 4000);
+            }, 2000);
           });
 
           hostPeer.on('call', (call) => {
@@ -1805,35 +1827,40 @@ try {
     // -------------------------------------------------------------
     // 6. FLUXO DO TÉCNICO (CONECTAR AO CLIENTE)
     // -------------------------------------------------------------
-    window.connectAsTech = function() {
+    window.connectAsTech = function(forceRelayOverride = null) {
       const rawCode = document.getElementById('inputSessionCode').value.trim().replace(/\D/g, '');
       if (rawCode.length < 6) {
         showToast("Digite um código de 6 dígitos válido.", "error");
         return;
       }
 
-      resetConnLog();
+      if (forceRelayOverride === null) {
+        resetConnLog();
+        autoRelayFallbackUsed = false;
+      }
       videoRetryCount = 0;
       dataRetryCount = 0;
       updateDataChannelBadge(false);
       currentRole = 'tech';
       currentRoomCode = rawCode.slice(0, 6);
       const formattedCode = `${currentRoomCode.slice(0,3)}-${currentRoomCode.slice(3,6)}`;
-      addConnLog(`Conectando à sala ${formattedCode} (Modo Relay 443: ${turnSettings.forceRelay ? 'ATIVADO' : 'AUTO'})...`, 'info');
+      const useRelay = forceRelayOverride !== null ? !!forceRelayOverride : !!turnSettings.forceRelay;
+      addConnLog(`Conectando à sala ${formattedCode} (Modo Relay 443: ${useRelay ? 'ATIVADO' : 'AUTO'})...`, 'info');
 
       if (signalingMode === 'cloud' && !isRestrictedPreview()) {
         const hostPeerId = `acessoweb-remoto-${currentRoomCode}`;
 
-        if (!peer || peer.destroyed || peer.disconnected) {
-          if (peer && !peer.destroyed) {
-            try { peer.destroy(); } catch (e) {}
-          }
-          peer = new Peer({ config: getRtcIceConfig(), debug: 0 });
+        // Sempre recria o Peer do técnico com uma conexão WebSocket limpa e ICE atualizado
+        clearPeerTimers();
+        if (activeDataConn) { try { activeDataConn.close(); } catch (e) {} activeDataConn = null; }
+        if (activeMediaCall) { try { activeMediaCall.close(); } catch (e) {} activeMediaCall = null; }
+        if (peer && !peer.destroyed) {
+          try { peer.destroy(); } catch (e) {}
         }
 
-        const techPeer = peer;
+        const techPeer = new Peer({ config: getRtcIceConfig(useRelay), debug: 0 });
+        peer = techPeer;
 
-        techPeer.off('call');
         techPeer.on('call', (call) => {
           if (peer !== techPeer) return;
           addConnLog("Chamada de vídeo recebida do cliente! Aceitando mídia...", 'ok');
@@ -1852,22 +1879,20 @@ try {
             try { activeDataConn.close(); } catch (e) {}
           }
           setCloudStatusUI('online', 'Nuvem WebRTC: Online');
-          addConnLog(`Sinalização Nuvem OK. Abrindo canal de dados (${hostPeerId})...`, 'info');
+          addConnLog(`Sinalização Nuvem OK (ID: ${techPeer.id.slice(0, 8)}). Abrindo canal com ${hostPeerId}...`, 'info');
           const conn = techPeer.connect(hostPeerId, { reliable: true, serialization: 'json' });
           activeDataConn = conn;
           setupPeerDataConnection(conn);
           scheduleDataChannelRetry(openDataChannelToHost);
         };
 
-        if (techPeer.open && !techPeer.disconnected) openDataChannelToHost();
-        else techPeer.once('open', openDataChannelToHost);
+        techPeer.once('open', openDataChannelToHost);
 
-        techPeer.off('error');
         techPeer.on('error', (err) => {
           if (peer !== techPeer) return;
           addConnLog(`Erro PeerJS: ${err.type || err.message}`, 'err');
           if (err.type === 'peer-unavailable') {
-            showToast("Cliente não encontrado. Confirme se ele clicou em Compartilhar Tela.", "error");
+            showToast("Cliente não encontrado. Confirme se ele clicou em 'Compartilhar Tela Real' e se o código está correto.", "error");
           }
         });
       } else {
@@ -1981,8 +2006,18 @@ try {
           }
         } else if (state === 'failed') {
           updateConnStatusUI("Bloqueado por Firewall/NAT", "rose");
-          addConnLog("ICE falhou! Verifique se AMBOS os lados têm TURN 443 ativo ou cadastre um TURN próprio.", 'err');
-          showToast("Conexão bloqueada pelo firewall. Verifique 'Firewall / TURN' nos dois computadores.", "error");
+          addConnLog("ICE falhou! Tentando contorno automático via TURN Relay 443...", 'err');
+          if (currentRole === 'tech' && signalingMode === 'cloud' && !turnSettings.forceRelay && !autoRelayFallbackUsed) {
+            autoRelayFallbackUsed = true;
+            showToast("Firewall detectado! Tentando reconectar via TURN Relay 443...", "info");
+            setTimeout(() => {
+              if (currentRole === 'tech' && !isDataChannelReady()) {
+                connectAsTech(true);
+              }
+            }, 1200);
+          } else {
+            showToast("Conexão bloqueada pelo firewall. Verifique 'Firewall / TURN' nos dois computadores.", "error");
+          }
         }
       });
     }
@@ -2207,6 +2242,8 @@ try {
         }
       } else if (msg.type === 'remote_input' && currentRole === 'host') {
         forwardCommandToLocalBridge(msg.cmd);
+      } else if (msg.type === 'request_bridge_status' && currentRole === 'host') {
+        checkLocalBridgeNow(true);
       } else if (msg.type === 'tech_ready' && currentRole === 'host') {
         checkLocalBridgeNow(true);
         if (activeDataConn && activeDataConn.peer && !activeMediaCall) {
@@ -2240,6 +2277,7 @@ try {
         if (btnClear) btnClear.classList.add('hidden');
         if (ptrSel) ptrSel.classList.add('hidden');
         if (!isRemoteBridgeOnline) {
+          sendDataMessage({ type: 'request_bridge_status' });
           showToast("Para controlar o mouse/teclado, peça ao cliente para abrir o AtivarControleRemoto.bat.", "info");
         }
       } else if (tool === 'draw') {
