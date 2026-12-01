@@ -833,8 +833,7 @@
         {
           urls: [
             'turns:openrelay.metered.ca:443?transport=tcp',
-            'turn:openrelay.metered.ca:443?transport=tcp',
-            'turn:openrelay.metered.ca:80?transport=tcp'
+            'turn:openrelay.metered.ca:443?transport=tcp'
           ],
           username: 'openrelayproject',
           credential: 'openrelayproject'
@@ -842,8 +841,7 @@
         {
           urls: [
             'turns:standard.relay.metered.ca:443?transport=tcp',
-            'turn:standard.relay.metered.ca:443?transport=tcp',
-            'turn:standard.relay.metered.ca:80?transport=tcp'
+            'turn:standard.relay.metered.ca:443?transport=tcp'
           ],
           username: 'e8dd65b92f6dde6443d33b8a',
           credential: '3B3C7s6X+h3t32B+'
@@ -854,11 +852,9 @@
         ? [...turnTls443Servers]
         : [
             { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun.relay.metered.ca:80' },
             ...turnTls443Servers,
             {
-              urls: ['turn:openrelay.metered.ca:443', 'turn:standard.relay.metered.ca:443'],
+              urls: 'turn:openrelay.metered.ca:443',
               username: 'openrelayproject',
               credential: 'openrelayproject'
             }
@@ -1715,7 +1711,7 @@ try {
           });
 
           hostPeer.on('connection', (conn) => {
-            if (activeDataConn && activeDataConn !== conn) {
+            if (activeDataConn && activeDataConn !== conn && activeDataConn.open) {
               try { activeDataConn.close(); } catch (e) {}
             }
             activeDataConn = conn;
@@ -1731,15 +1727,16 @@ try {
             };
 
             if (conn.open) {
-              setTimeout(triggerHostVideoCall, 250);
+              setTimeout(triggerHostVideoCall, 300);
             } else {
               conn.on('open', () => {
-                setTimeout(triggerHostVideoCall, 250);
+                setTimeout(triggerHostVideoCall, 300);
               });
             }
+            // Fallback caso o canal de dados demore mais que 4s mas a sinalização já esteja pronta
             setTimeout(() => {
               if (!videoSent && activeDataConn === conn) triggerHostVideoCall();
-            }, 1800);
+            }, 4000);
           });
 
           hostPeer.on('call', (call) => {
@@ -1907,12 +1904,20 @@ try {
       dataRetryTimer = setTimeout(() => {
         if (currentRole !== 'tech') return;
         if (activeDataConn && activeDataConn.open) return;
+        // Não interrompe se o WebRTC ainda estiver negociando ICE/TURN ativamente
+        const iceState = activeDataConn && activeDataConn.peerConnection
+          ? activeDataConn.peerConnection.iceConnectionState
+          : null;
+        if (iceState === 'checking' || iceState === 'connected' || iceState === 'completed') {
+          scheduleDataChannelRetry(reconnectFn);
+          return;
+        }
         if (dataRetryCount < 3) {
           dataRetryCount++;
-          addConnLog(`Canal de dados demorou a abrir (tentativa ${dataRetryCount}/3). Reconectando...`, 'warn');
+          addConnLog(`Canal de dados sem resposta (tentativa ${dataRetryCount}/3). Reconectando...`, 'warn');
           reconnectFn();
         }
-      }, 4500);
+      }, 12000);
     }
 
     function scheduleAutoVideoRetry() {
@@ -1921,13 +1926,20 @@ try {
         if (currentRole !== 'tech') return;
         const v = document.getElementById('remoteVideo');
         if (v && v.srcObject) return;
+        const mediaIce = activeMediaCall && activeMediaCall.peerConnection
+          ? activeMediaCall.peerConnection.iceConnectionState
+          : null;
+        if (mediaIce === 'checking') {
+          scheduleAutoVideoRetry();
+          return;
+        }
         if (videoRetryCount < 3 && isDataChannelReady()) {
           videoRetryCount++;
           addConnLog(`Vídeo ainda não chegou (tentativa ${videoRetryCount}/3) — solicitando reenvio...`, 'warn');
           sendDataMessage({ type: 'request_video' });
           scheduleAutoVideoRetry();
         }
-      }, 4000);
+      }, 7000);
     }
 
     function updateDataChannelBadge(isOpen) {
@@ -2166,6 +2178,9 @@ try {
         if (currentRole === 'tech' && typeof msg.bridgeOnline === 'boolean' && msg.bridgeOnline !== isRemoteBridgeOnline) {
           isRemoteBridgeOnline = msg.bridgeOnline;
           updateBridgeUI();
+          if (isRemoteBridgeOnline && activeTechTool !== 'draw') {
+            setTechTool('control');
+          }
         }
       } else if (msg.type === 'chat') {
         appendChatMessage(msg.sender || 'Remoto', msg.text || '', msg.timestamp || '', false);
@@ -2180,9 +2195,12 @@ try {
         isRemoteBridgeOnline = !!msg.online;
         updateBridgeUI();
         if (currentRole === 'tech') {
+          if (isRemoteBridgeOnline && activeTechTool !== 'draw') {
+            setTechTool('control');
+          }
           showToast(
             isRemoteBridgeOnline
-              ? "Cliente ativou o Controle Real! Você já pode usar Mouse e Teclado."
+              ? "Cliente ativou o Controle Real! Mouse e Teclado liberados."
               : "Controle Real desativado no cliente.",
             isRemoteBridgeOnline ? "success" : "info"
           );
