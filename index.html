@@ -57,14 +57,14 @@
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
 
-    /* Animação de flutuação suave da logo no cabeçalho */
+    /* Animação de flutuação suave da logo no cabeçalho (reta, sem inclinação) */
     @keyframes logoFloat {
       0%, 100% {
-        transform: translateY(0px) rotate(0deg);
+        transform: translateY(0px);
         box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 0px rgba(56, 189, 248, 0);
       }
       50% {
-        transform: translateY(-4px);
+        transform: translateY(-5px);
         box-shadow: 0 12px 22px rgba(0, 0, 0, 0.7), 0 0 14px rgba(56, 189, 248, 0.35);
       }
     }
@@ -209,7 +209,7 @@
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-semibold border border-emerald-500/20">
                 <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Portal do Cliente
               </span>
-              <!-- <span id="hostModeLabel" class="text-[11px] text-slate-500 font-medium">Sinalização: PeerJS Nuvem</span> -->
+              <span id="hostModeLabel" class="text-[11px] text-slate-500 font-medium">Sinalização: PeerJS Nuvem</span>
             </div>
 
             <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">Receber Suporte Remoto</h2>
@@ -264,9 +264,15 @@
         </div>
 
         <!-- Aviso de Segurança para o Cliente -->
-        <div class="rounded-xl bg-slate-900/50 border border-slate-800/80 p-3.5 flex items-center justify-center gap-2 text-xs text-slate-400">
-          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-          <span>Conexão criptografada ponta a ponta. Você pode encerrar o acesso a qualquer momento.</span>
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/80 p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span>Conexão criptografada ponta a ponta. Você pode encerrar o acesso a qualquer momento.</span>
+          </div>
+          <button onclick="toggleModal('modalManualSDP', true)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="code-2" class="w-3.5 h-3.5 text-sky-400"></i>
+            Conexão Manual (SDP)
+          </button>
         </div>
       </div>
 
@@ -304,7 +310,7 @@
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-xs font-semibold border border-sky-500/20">
                 <i data-lucide="headset" class="w-3.5 h-3.5"></i> Console do Técnico
               </span>
-              <!-- <span id="techModeLabel" class="text-[11px] text-slate-500 font-medium">Sinalização: PeerJS Nuvem</span> -->
+              <span id="techModeLabel" class="text-[11px] text-slate-500 font-medium">Sinalização: PeerJS Nuvem</span>
             </div>
 
             <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">Acessar Computador do Cliente</h2>
@@ -603,7 +609,7 @@
       </div>
       <div class="space-y-3">
         <button onclick="switchToSignalingMode('cloud')" class="w-full text-left p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-sky-500/50 transition">
-          <p class="text-sm font-bold text-sky-400">1. Nuvem Ottimize</p>
+          <p class="text-sm font-bold text-sky-400">1. Nuvem WebRTC (PeerJS)</p>
           <p class="text-xs text-slate-400 mt-0.5">Ideal para acessar clientes pela internet usando apenas o código de 6 dígitos.</p>
         </button>
         <button onclick="switchToSignalingMode('local')" class="w-full text-left p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/50 transition">
@@ -620,36 +626,58 @@
 
   <!-- ==================== MODAL: CONEXÃO MANUAL SDP ==================== -->
   <div id="modalManualSDP" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Conexão Direta Manual (SDP)</h3>
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="code-2" class="w-5 h-5 text-sky-400"></i>
+          Conexão Direta Manual (SDP via WhatsApp)
+        </h3>
         <button onclick="toggleModal('modalManualSDP', false)" class="text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <p class="text-xs text-slate-400">Funciona mesmo em redes corporativas sem acesso a servidores externos. Troque os códigos abaixo pelo WhatsApp.</p>
+      <p class="text-xs text-slate-400">
+        Funciona mesmo sem servidor de nuvem. O técnico gera o código abaixo, envia pelo WhatsApp ao cliente, e o cliente devolve o código de resposta.
+      </p>
 
+      <!-- Passo 1 e Passo 2 -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button onclick="manualHostCreateOffer()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-          Sou Cliente: Gerar Oferta
+        <button onclick="manualTechCreateOffer()" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="headset" class="w-4 h-4"></i>
+          1. Técnico: Gerar Código
         </button>
-        <button onclick="manualTechAcceptOffer()" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
-          Sou Técnico: Colar Oferta e Gerar Resposta
+        <button onclick="manualClientAcceptOffer()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="monitor" class="w-4 h-4"></i>
+          2. Cliente: Colar e Compartilhar Tela
         </button>
+      </div>
+
+      <!-- Status da geração -->
+      <div id="manualSdpStatus" class="hidden px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-amber-300 font-medium"></div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-[11px] font-semibold text-slate-400 uppercase">Código Gerado (Envie pelo WhatsApp)</label>
+          <div class="flex items-center gap-1.5">
+            <button onclick="copyManualSDP()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition flex items-center gap-1">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copiar
+            </button>
+            <button onclick="shareManualSDPWhatsApp()" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold transition flex items-center gap-1">
+              <i data-lucide="send" class="w-3 h-3"></i> WhatsApp
+            </button>
+          </div>
+        </div>
+        <textarea id="manualLocalSDP" rows="3" readonly placeholder="Clique no botão acima para gerar o código..." class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-300 outline-none"></textarea>
       </div>
 
       <div>
-        <label class="text-[11px] font-semibold text-slate-400 uppercase">Código Gerado (Envie para a outra ponta)</label>
-        <textarea id="manualLocalSDP" rows="3" readonly class="w-full mt-1 p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-300 outline-none"></textarea>
+        <label class="text-[11px] font-semibold text-slate-400 uppercase">Cole aqui o Código recebido pelo WhatsApp</label>
+        <textarea id="manualRemoteSDP" rows="3" placeholder="Cole o código recebido da outra ponta aqui..." class="w-full mt-1 p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-[11px] font-mono text-white outline-none focus:border-sky-500"></textarea>
       </div>
 
-      <div>
-        <label class="text-[11px] font-semibold text-slate-400 uppercase">Cole aqui o Código recebido da outra ponta</label>
-        <textarea id="manualRemoteSDP" rows="3" placeholder="Cole o código Base64 aqui..." class="w-full mt-1 p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-[11px] font-mono text-white outline-none"></textarea>
-      </div>
-
-      <button onclick="manualHostFinalize()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
-        Cliente: Finalizar Conexão com Resposta do Técnico
+      <button onclick="manualTechFinalize()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+        <i data-lucide="plug-zap" class="w-4 h-4"></i>
+        3. Técnico: Finalizar e Conectar com Resposta do Cliente
       </button>
     </div>
   </div>
@@ -1512,7 +1540,7 @@ try {
       if (!dot || !txt) return;
       if (state === 'online') {
         dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
-        txt.innerText = customText || "Nuvem Ottimize: Online";
+        txt.innerText = customText || "Nuvem WebRTC: Online";
       } else if (state === 'connecting') {
         dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
         txt.innerText = customText || "Conectando Nuvem...";
@@ -1558,7 +1586,7 @@ try {
           if (peer !== currentPeer) return;
           clearPeerTimers();
           peerRetryCount = 0;
-          setCloudStatusUI('online', 'Nuvem Ottimize: Online');
+          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
         });
 
         currentPeer.on('connection', (conn) => {
@@ -1622,7 +1650,7 @@ try {
       } else {
         initPeerCloud();
       }
-      showToast("Reconectando à Nuvem...", "info");
+      showToast("Reconectando à Nuvem WebRTC...", "info");
     };
 
     window.switchToSignalingMode = function(mode, silent = false) {
@@ -1648,11 +1676,11 @@ try {
         if (!silent) showToast("Modo Local ativado! Abra este arquivo em 2 abas para conectar.", "info");
         setupBroadcastChannel();
       } else {
-        if (techLabel) techLabel.innerText = "Sinalização: Nuvem Ottimize";
-        if (hostLabel) hostLabel.innerText = "Sinalização: Nuvem Ottimize";
+        if (techLabel) techLabel.innerText = "Sinalização: PeerJS Nuvem";
+        if (hostLabel) hostLabel.innerText = "Sinalização: PeerJS Nuvem";
         peerRetryCount = 0;
         if (peer && !peer.destroyed && peer.open && !peer.disconnected) {
-          setCloudStatusUI('online', 'Nuvem: Online');
+          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
         } else if (peer && !peer.destroyed && peer.disconnected) {
           setCloudStatusUI('connecting', 'Reconectando Nuvem...');
           try { peer.reconnect(); } catch (e) { initPeerCloud(); }
@@ -1685,7 +1713,7 @@ try {
 
           hostPeer.on('open', () => {
             if (peer !== hostPeer) return;
-            setCloudStatusUI('online', 'Nuvem Ottimize: Online');
+            setCloudStatusUI('online', 'Nuvem WebRTC: Online');
             addConnLog(`Sala ${generatedClientCode} registrada na Nuvem (Relay: ${turnSettings.forceRelay ? 'SIM' : 'AUTO'}).`, 'ok');
             showToast(`Sala ${generatedClientCode} pronta na Nuvem! Aguardando técnico...`, "success");
           });
@@ -1740,7 +1768,7 @@ try {
               startHostSharing();
             } else {
               setCloudStatusUI('connecting', 'Reconectando Nuvem...');
-              showToast("Oscilação na Nuvem. Tentando reconectar...", "info");
+              showToast("Oscilação na Nuvem WebRTC. Tentando reconectar...", "info");
             }
           });
         } else {
@@ -2325,69 +2353,216 @@ try {
       };
     }
 
-    window.manualHostCreateOffer = async function() {
-      try {
-        localMediaStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-        currentRole = 'host';
-        nativePeerConn = new RTCPeerConnection(getRtcIceConfig());
-        localMediaStream.getTracks().forEach(t => nativePeerConn.addTrack(t, localMediaStream));
-        setupNativeDataChannel(nativePeerConn.createDataChannel('manual-data'));
-        const offer = await nativePeerConn.createOffer();
-        await nativePeerConn.setLocalDescription(offer);
-        nativePeerConn.onicegatheringstatechange = () => {
-          if (nativePeerConn.iceGatheringState === 'complete') {
-            document.getElementById('manualLocalSDP').value = btoa(JSON.stringify(nativePeerConn.localDescription));
-            showToast("Oferta gerada! Copie e envie ao técnico.", "success");
-          }
-        };
-      } catch (e) {
-        showToast("Erro ao capturar tela para SDP Manual.", "error");
+    function setManualSdpStatus(msg, tone = 'amber') {
+      const el = document.getElementById('manualSdpStatus');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        return;
       }
-    };
+      const colors = {
+        amber: 'text-amber-300 border-amber-500/30',
+        emerald: 'text-emerald-300 border-emerald-500/30',
+        rose: 'text-rose-300 border-rose-500/30'
+      };
+      el.className = `px-3 py-2 rounded-xl bg-slate-950 border text-xs font-medium ${colors[tone] || colors.amber}`;
+      el.innerText = msg;
+      el.classList.remove('hidden');
+    }
 
-    window.manualTechAcceptOffer = async function() {
+    function encodeSDP(desc) {
+      const json = JSON.stringify({ type: desc.type, sdp: desc.sdp });
+      return btoa(unescape(encodeURIComponent(json)));
+    }
+
+    function decodeSDP(raw) {
+      const cleaned = raw.replace(/\s+/g, '');
+      const json = decodeURIComponent(escape(atob(cleaned)));
+      return JSON.parse(json);
+    }
+
+    function waitForIceGathering(pc, timeoutMs = 3500) {
+      return new Promise((resolve) => {
+        if (pc.iceGatheringState === 'complete') return resolve();
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          pc.removeEventListener('icegatheringstatechange', onState);
+          pc.removeEventListener('icecandidate', onCand);
+          resolve();
+        };
+        const onState = () => {
+          if (pc.iceGatheringState === 'complete') finish();
+        };
+        const onCand = (e) => {
+          if (!e.candidate) finish();
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        pc.addEventListener('icegatheringstatechange', onState);
+        pc.addEventListener('icecandidate', onCand);
+      });
+    }
+
+    // PASSO 1: Técnico gera o código inicial (Oferta) para enviar ao cliente no WhatsApp
+    window.manualTechCreateOffer = async function() {
       try {
-        const raw = document.getElementById('manualRemoteSDP').value.trim();
-        if (!raw) return showToast("Cole a oferta do cliente primeiro.", "error");
+        if (nativePeerConn) { try { nativePeerConn.close(); } catch (e) {} }
+        document.getElementById('manualLocalSDP').value = '';
+        setManualSdpStatus('Gerando código de acesso (coletando rede/TURN)... Aguarde ~3s.', 'amber');
+
         currentRole = 'tech';
         nativePeerConn = new RTCPeerConnection(getRtcIceConfig());
-        nativePeerConn.ondatachannel = (e) => setupNativeDataChannel(e.channel);
+        monitorPeerConnectionIce(nativePeerConn, 'Manual SDP');
+
+        // Solicita recebimento de vídeo da tela do cliente
+        nativePeerConn.addTransceiver('video', { direction: 'recvonly' });
+        setupNativeDataChannel(nativePeerConn.createDataChannel('manual-data'));
+
         nativePeerConn.ontrack = (e) => {
           toggleModal('modalManualSDP', false);
           switchToLiveView('TÉCNICO', 'MANUAL');
           document.getElementById('techToolbar').classList.remove('hidden');
           document.getElementById('techClickCapture').classList.remove('hidden');
           document.getElementById('quickMacrosContainer').classList.remove('hidden');
-          attachRemoteStream(e.streams[0], "Ao Vivo (SDP Manual)");
+          setTechTool('pointer');
+          const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+          attachRemoteStream(stream, 'Ao Vivo (SDP Manual)');
         };
-        await nativePeerConn.setRemoteDescription(JSON.parse(atob(raw)));
-        const answer = await nativePeerConn.createAnswer();
-        await nativePeerConn.setLocalDescription(answer);
-        nativePeerConn.onicegatheringstatechange = () => {
-          if (nativePeerConn.iceGatheringState === 'complete') {
-            document.getElementById('manualLocalSDP').value = btoa(JSON.stringify(nativePeerConn.localDescription));
-            showToast("Resposta gerada! Envie de volta ao cliente.", "success");
-          }
-        };
+
+        const iceReady = waitForIceGathering(nativePeerConn, 3500);
+        const offer = await nativePeerConn.createOffer();
+        await nativePeerConn.setLocalDescription(offer);
+        await iceReady;
+
+        document.getElementById('manualLocalSDP').value = encodeSDP(nativePeerConn.localDescription);
+        setManualSdpStatus('Código gerado! Copie ou clique em "WhatsApp" para enviar ao cliente.', 'emerald');
+        showToast('Código SDP gerado! Envie pelo WhatsApp para o cliente.', 'success');
       } catch (e) {
-        showToast("Código SDP inválido.", "error");
+        console.error(e);
+        setManualSdpStatus('Erro ao gerar código SDP: ' + (e.message || e), 'rose');
+        showToast('Erro ao gerar código SDP.', 'error');
       }
     };
 
-    window.manualHostFinalize = async function() {
+    // PASSO 2: Cliente cola o código do técnico, compartilha a tela e gera a resposta
+    window.manualClientAcceptOffer = async function() {
       try {
         const raw = document.getElementById('manualRemoteSDP').value.trim();
-        if (!raw || !nativePeerConn) return showToast("Cole a resposta do técnico primeiro.", "error");
-        await nativePeerConn.setRemoteDescription(JSON.parse(atob(raw)));
-        toggleModal('modalManualSDP', false);
-        switchToLiveView('CLIENTE', 'MANUAL');
-        document.getElementById('hostPreviewOverlay').classList.remove('hidden');
-        document.getElementById('videoPlaceholder').classList.add('hidden');
-        document.getElementById('quickMacrosContainer').classList.add('hidden');
-        showToast("Conexão Manual estabelecida!", "success");
+        if (!raw) return showToast('Cole primeiro o código enviado pelo técnico.', 'error');
+
+        const remoteDesc = decodeSDP(raw);
+        if (remoteDesc.type !== 'offer') {
+          return showToast('Este código não é um convite do técnico. Peça para o técnico clicar em "1. Técnico: Gerar Código".', 'error');
+        }
+
+        setManualSdpStatus('Selecione a tela que deseja compartilhar...', 'amber');
+        localMediaStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { displaySurface: 'monitor', cursor: 'always', frameRate: 30 },
+          audio: false
+        });
+
+        localMediaStream.getTracks().forEach(track => {
+          track.onended = () => {
+            showToast('Compartilhamento de tela encerrado.', 'info');
+            disconnectSession();
+          };
+        });
+
+        if (nativePeerConn) { try { nativePeerConn.close(); } catch (e) {} }
+        document.getElementById('manualLocalSDP').value = '';
+        setManualSdpStatus('Gerando resposta de acesso (coletando rede/TURN)... Aguarde ~3s.', 'amber');
+
+        currentRole = 'host';
+        nativePeerConn = new RTCPeerConnection(getRtcIceConfig());
+        monitorPeerConnectionIce(nativePeerConn, 'Manual SDP');
+
+        nativePeerConn.ondatachannel = (e) => {
+          setupNativeDataChannel(e.channel);
+          e.channel.addEventListener('open', () => {
+            sendDataMessage({ type: 'bridge_status', online: isLocalBridgeOnline });
+            toggleModal('modalManualSDP', false);
+            switchToLiveView('CLIENTE', 'MANUAL');
+            document.getElementById('hostPreviewOverlay').classList.remove('hidden');
+            document.getElementById('videoPlaceholder').classList.add('hidden');
+            document.getElementById('quickMacrosContainer').classList.add('hidden');
+            updateBridgeUI();
+            showToast('Técnico conectado via SDP Manual!', 'success');
+          });
+        };
+
+        await nativePeerConn.setRemoteDescription(remoteDesc);
+        localMediaStream.getTracks().forEach(t => nativePeerConn.addTrack(t, localMediaStream));
+
+        const iceReady = waitForIceGathering(nativePeerConn, 3500);
+        const answer = await nativePeerConn.createAnswer();
+        await nativePeerConn.setLocalDescription(answer);
+        await iceReady;
+
+        document.getElementById('manualLocalSDP').value = encodeSDP(nativePeerConn.localDescription);
+        setManualSdpStatus('Resposta pronta! Copie ou clique em "WhatsApp" para devolver ao técnico.', 'emerald');
+        showToast('Resposta gerada! Envie de volta ao técnico pelo WhatsApp.', 'success');
       } catch (e) {
-        showToast("Erro ao finalizar conexão manual.", "error");
+        console.error(e);
+        setManualSdpStatus('Não foi possível aceitar o código ou capturar a tela.', 'rose');
+        showToast('Código SDP inválido ou compartilhamento cancelado.', 'error');
       }
+    };
+
+    // PASSO 3: Técnico cola a resposta do cliente e estabelece a conexão
+    window.manualTechFinalize = async function() {
+      try {
+        const raw = document.getElementById('manualRemoteSDP').value.trim();
+        if (!raw) return showToast('Cole a resposta enviada pelo cliente primeiro.', 'error');
+        if (!nativePeerConn || currentRole !== 'tech') {
+          return showToast('Clique primeiro em "1. Técnico: Gerar Código" antes de colar a resposta.', 'error');
+        }
+
+        const remoteDesc = decodeSDP(raw);
+        if (remoteDesc.type !== 'answer') {
+          return showToast('Este código não é uma resposta do cliente.', 'error');
+        }
+
+        await nativePeerConn.setRemoteDescription(remoteDesc);
+        toggleModal('modalManualSDP', false);
+        resetConnLog();
+        addConnLog('Resposta SDP aplicada! Estabelecendo conexão direta/TURN...', 'info');
+        switchToLiveView('TÉCNICO', 'MANUAL');
+        document.getElementById('techToolbar').classList.remove('hidden');
+        document.getElementById('techClickCapture').classList.remove('hidden');
+        document.getElementById('quickMacrosContainer').classList.remove('hidden');
+        setTechTool('pointer');
+        showToast('Conectando à tela do cliente...', 'success');
+      } catch (e) {
+        console.error(e);
+        showToast('Erro ao aplicar código de resposta SDP.', 'error');
+      }
+    };
+
+    window.copyManualSDP = function() {
+      const val = document.getElementById('manualLocalSDP').value.trim();
+      if (!val) return showToast('Gere um código primeiro antes de copiar.', 'error');
+      const temp = document.createElement('textarea');
+      temp.value = val;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Código SDP copiado! Cole no WhatsApp.', 'success');
+      } catch (e) {
+        showToast('Selecione e copie o código manualmente.', 'info');
+      }
+      document.body.removeChild(temp);
+    };
+
+    window.shareManualSDPWhatsApp = function() {
+      const val = document.getElementById('manualLocalSDP').value.trim();
+      if (!val) return showToast('Gere um código primeiro antes de enviar no WhatsApp.', 'error');
+      const url = 'https://wa.me/?text=' + encodeURIComponent(val);
+      window.open(url, '_blank', 'noopener');
     };
 
     // -------------------------------------------------------------
