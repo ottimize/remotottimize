@@ -1010,6 +1010,8 @@
     let activeTechTool = 'pointer';
     let isDrawing = false;
     let lastDrawPt = null;
+    let lastMoveSentAt = 0;
+
     // Ponte Local de Controle Real (Windows .bat em localhost:8765 / 127.0.0.1:8765)
     let isLocalBridgeOnline = false;
     let isRemoteBridgeOnline = false;
@@ -1181,21 +1183,29 @@ public class RemoteInput {
 }
 
 $port = 8765
-$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $port)
+$listenerV4 = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $port)
 try {
-    $listener.Start()
+    $listenerV4.Start()
 } catch {
     Write-Host "[ERRO] A porta $port ja esta em uso. Feche outra janela do ativador e tente novamente." -ForegroundColor Yellow
     exit 1
 }
 
-Write-Host "[OK] Controle Remoto ATIVO na porta $port (Windows / Windows Server)!" -ForegroundColor Green
+$listenerV6 = $null
+try {
+    $listenerV6 = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::IPv6Loopback, $port)
+    $listenerV6.Start()
+} catch {
+    $listenerV6 = $null
+}
+
+Write-Host "[OK] Controle Remoto ATIVO na porta $port (IPv4 + IPv6 localhost)!" -ForegroundColor Green
 Write-Host "Pode minimizar esta janela. Para encerrar o controle, basta fecha-la." -ForegroundColor Cyan
 
 $crlf = ([char]13) + ([char]10)
 $corsHeaders = "Access-Control-Allow-Origin: *$crlf" +
                "Access-Control-Allow-Methods: GET, POST, OPTIONS$crlf" +
-               "Access-Control-Allow-Headers: Content-Type$crlf" +
+               "Access-Control-Allow-Headers: Content-Type, Access-Control-Request-Private-Network$crlf" +
                "Access-Control-Allow-Private-Network: true$crlf" +
                "Connection: close$crlf"
 
@@ -1215,7 +1225,15 @@ function Send-HttpResponse($stream, $status, $body, $contentType) {
 
 try {
     while ($true) {
-        $client = $listener.AcceptTcpClient()
+        $client = $null
+        if ($listenerV4.Pending()) {
+            $client = $listenerV4.AcceptTcpClient()
+        } elseif ($listenerV6 -and $listenerV6.Pending()) {
+            $client = $listenerV6.AcceptTcpClient()
+        } else {
+            Start-Sleep -Milliseconds 10
+            continue
+        }
         try {
             $client.ReceiveTimeout = 2000
             $client.SendTimeout = 2000
@@ -1334,7 +1352,8 @@ try {
         }
     }
 } finally {
-    try { $listener.Stop() } catch {}
+    try { $listenerV4.Stop() } catch {}
+    if ($listenerV6) { try { $listenerV6.Stop() } catch {} }
 }
 `;
 
@@ -1357,19 +1376,31 @@ try {
       const candidates = [activeBridgeBaseUrl, 'http://localhost:8765', 'http://127.0.0.1:8765']
         .filter((v, i, a) => a.indexOf(v) === i);
 
-      let online = false;
-      for (const baseUrl of candidates) {
+      const probe = async (baseUrl) => {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2200);
         try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 900);
-          const res = await fetch(`${baseUrl}/ping`, { signal: ctrl.signal, cache: 'no-store' });
+          const res = await fetch(`${baseUrl}/ping`, {
+            signal: ctrl.signal,
+            cache: 'no-store',
+            mode: 'cors'
+          });
           clearTimeout(timer);
-          if (res.ok) {
-            online = true;
-            activeBridgeBaseUrl = baseUrl;
-            break;
-          }
-        } catch (e) {}
+          if (res.ok) return baseUrl;
+          throw new Error('not_ok');
+        } catch (e) {
+          clearTimeout(timer);
+          throw e;
+        }
+      };
+
+      let online = false;
+      try {
+        const winner = await Promise.any(candidates.map(probe));
+        online = true;
+        activeBridgeBaseUrl = winner;
+      } catch (e) {
+        online = false;
       }
 
       const changed = online !== isLocalBridgeOnline;
@@ -1434,14 +1465,42 @@ try {
     }
 
     async function forwardCommandToLocalBridge(cmd) {
-      if (!isLocalBridgeOnline) return;
       try {
-        await fetch(`${activeBridgeBaseUrl}/cmd`, {
+        const res = await fetch(`${activeBridgeBaseUrl}/cmd`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify(cmd)
         });
-      } catch (e) {}
+        if (res.ok && !isLocalBridgeOnline) {
+          isLocalBridgeOnline = true;
+          updateBridgeUI();
+          if (currentRole === 'host') {
+            sendDataMessage({ type: 'bridge_status', online: true });
+          }
+        }
+      } catch (e) {
+        // Fallback automático entre localhost e 127.0.0.1 caso o primeiro falhe
+        const fallbackUrl = activeBridgeBaseUrl.includes('localhost')
+          ? 'http://127.0.0.1:8765'
+          : 'http://localhost:8765';
+        try {
+          const res2 = await fetch(`${fallbackUrl}/cmd`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(cmd)
+          });
+          if (res2.ok) {
+            activeBridgeBaseUrl = fallbackUrl;
+            if (!isLocalBridgeOnline) {
+              isLocalBridgeOnline = true;
+              updateBridgeUI();
+              if (currentRole === 'host') {
+                sendDataMessage({ type: 'bridge_status', online: true });
+              }
+            }
+          }
+        } catch (err2) {}
+      }
     }
 
     // -------------------------------------------------------------
@@ -1984,11 +2043,19 @@ try {
       if (!msg || typeof msg !== 'object') return;
 
       if (msg.type === 'ping') {
-        sendDataMessage({ type: 'pong', timestamp: msg.timestamp });
+        sendDataMessage({
+          type: 'pong',
+          timestamp: msg.timestamp,
+          bridgeOnline: currentRole === 'host' ? isLocalBridgeOnline : undefined
+        });
       } else if (msg.type === 'pong') {
         const latency = Math.max(1, Date.now() - msg.timestamp);
         const pingEl = document.getElementById('pingVal');
         if (pingEl) pingEl.innerText = `${latency} ms`;
+        if (currentRole === 'tech' && typeof msg.bridgeOnline === 'boolean' && msg.bridgeOnline !== isRemoteBridgeOnline) {
+          isRemoteBridgeOnline = msg.bridgeOnline;
+          updateBridgeUI();
+        }
       } else if (msg.type === 'chat') {
         appendChatMessage(msg.sender || 'Remoto', msg.text || '', msg.timestamp || '', false);
       } else if (msg.type === 'pointer') {
@@ -2065,7 +2132,7 @@ try {
         updateConnStatusUI("Conectado (Canal P2P)", "emerald");
         startPingLoop();
         if (currentRole === 'host') {
-          sendDataMessage({ type: 'bridge_status', online: isLocalBridgeOnline });
+          checkLocalBridgeNow(true);
         }
       };
       channel.onmessage = (ev) => handleIncomingDataMessage(ev.data);
