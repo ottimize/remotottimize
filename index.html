@@ -525,12 +525,11 @@
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
               <i data-lucide="messages-square" class="w-4 h-4 text-sky-400"></i> Chat da Sessão
             </h3>
-            <span id="dataChannelBadge" class="text-[10px] text-amber-400 font-semibold">Conectando canal...</span>
-          </div>
-
-          <div id="chatMessages" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
-            <div class="text-center text-[11px] text-slate-500 py-2">
-              Sessão iniciada. Mensagens são enviadas diretamente entre técnico e cliente.
+            <div class="flex items-center gap-1.5">
+              <span id="dataChannelBadge" class="text-[10px] text-amber-400 font-semibold">Conectando canal...</span>
+              <button id="btnRetryDataChannel" onclick="requestVideoRetry()" title="Reconectar canal P2P" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              </button>
             </div>
           </div>
 
@@ -854,13 +853,22 @@
         }
       ];
 
+      const turnUdpServers = [
+        {
+          urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443'],
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
+      ];
+
       const servers = useRelayOnly
         ? [...turnTls443Servers]
         : [
             { urls: 'stun:stun.l.google.com:19302' },
             { urls: 'stun:stun1.l.google.com:19302' },
             { urls: 'stun:stun.cloudflare.com:3478' },
-            ...turnTls443Servers
+            ...turnTls443Servers,
+            ...turnUdpServers
           ];
 
       if (turnSettings.customUrl) {
@@ -1029,6 +1037,8 @@
     let pingInterval = null;
     let videoRetryTimer = null;
     let dataRetryTimer = null;
+    let techPeerOpenTimer = null;
+    let iceStallTimer = null;
     let dataRetryCount = 0;
     let videoRetryCount = 0;
     let autoRelayFallbackUsed = false;
@@ -1855,6 +1865,8 @@ try {
         const hostPeerId = `acessoweb-remoto-${currentRoomCode}`;
 
         clearPeerTimers();
+        if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
+        if (iceStallTimer) { clearTimeout(iceStallTimer); iceStallTimer = null; }
         if (dataRetryTimer) { clearTimeout(dataRetryTimer); dataRetryTimer = null; }
         if (videoRetryTimer) { clearTimeout(videoRetryTimer); videoRetryTimer = null; }
         if (activeDataConn) { try { activeDataConn.close(); } catch (e) {} activeDataConn = null; }
@@ -1865,6 +1877,14 @@ try {
 
         const techPeer = new Peer({ config: getRtcIceConfig(useRelay), debug: 0 });
         peer = techPeer;
+
+        // Evita travamento silencioso se o servidor PeerJS (0.peerjs.com) demorar a responder
+        techPeerOpenTimer = setTimeout(() => {
+          if (peer === techPeer && !techPeer.open && currentRole === 'tech') {
+            addConnLog("Servidor de sinalização (PeerJS) demorou a responder. Tentando novamente...", 'warn');
+            connectAsTech(useRelay);
+          }
+        }, 8000);
 
         techPeer.on('call', (call) => {
           if (peer !== techPeer) return;
@@ -1878,6 +1898,7 @@ try {
         });
 
         const openDataChannelToHost = () => {
+          if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
           if (peer !== techPeer || currentRole !== 'tech') return;
           if (activeDataConn && activeDataConn.open) return;
           if (activeDataConn) {
@@ -1885,10 +1906,22 @@ try {
           }
           setCloudStatusUI('online', 'Nuvem WebRTC: Online');
           addConnLog(`Sinalização Nuvem OK (ID: ${techPeer.id.slice(0, 8)}). Abrindo canal com ${hostPeerId}...`, 'info');
-          const conn = techPeer.connect(hostPeerId, { reliable: true });
+          const conn = techPeer.connect(hostPeerId, { reliable: true, serialization: 'json' });
           activeDataConn = conn;
           setupPeerDataConnection(conn);
           scheduleDataChannelRetry(openDataChannelToHost);
+
+          // Se o firewall/pfSense travar o ICE em 'checking' por 9s sem falhar, força TURN Relay 443 automaticamente
+          if (iceStallTimer) clearTimeout(iceStallTimer);
+          iceStallTimer = setTimeout(() => {
+            if (currentRole !== 'tech' || isDataChannelReady()) return;
+            if (!useRelay && !autoRelayFallbackUsed) {
+              autoRelayFallbackUsed = true;
+              addConnLog("Canal P2P demorou mais de 9s (possível firewall/pfSense). Tentando via TURN Relay 443...", 'warn');
+              showToast("Conexão direta lenta/bloqueada. Tentando via TURN Relay 443...", "info");
+              connectAsTech(true);
+            }
+          }, 9000);
         };
 
         techPeer.once('open', openDataChannelToHost);
@@ -1897,6 +1930,8 @@ try {
           if (peer !== techPeer) return;
           addConnLog(`Erro PeerJS: ${err.type || err.message}`, 'err');
           if (err.type === 'peer-unavailable') {
+            if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
+            if (iceStallTimer) { clearTimeout(iceStallTimer); iceStallTimer = null; }
             if (dataRetryTimer) { clearTimeout(dataRetryTimer); dataRetryTimer = null; }
             updateConnStatusUI("Cliente não encontrado", "rose");
             updateDataChannelBadge('offline');
@@ -1994,12 +2029,32 @@ try {
     function monitorPeerConnectionIce(pc, labelPrefix) {
       if (!pc || pc._ottimizeIceMonitored) return;
       pc._ottimizeIceMonitored = true;
+
+      const candCount = { host: 0, srflx: 0, relay: 0 };
+      pc.addEventListener('icecandidate', (e) => {
+        if (e.candidate && e.candidate.candidate) {
+          const c = e.candidate.candidate;
+          if (c.includes(' typ host')) candCount.host++;
+          if (c.includes(' typ srflx')) candCount.srflx++;
+          if (c.includes(' typ relay')) candCount.relay++;
+        } else if (e.candidate === null) {
+          addConnLog(`${labelPrefix} → Candidatos ICE: host=${candCount.host}, stun=${candCount.srflx}, relay=${candCount.relay}`, candCount.relay > 0 ? 'ok' : 'warn');
+        }
+      });
+
+      pc.addEventListener('signalingstatechange', () => {
+        if (pc.signalingState === 'have-local-offer' || pc.signalingState === 'stable') {
+          addConnLog(`${labelPrefix} → Sinalização: ${pc.signalingState}`, 'info');
+        }
+      });
+
       pc.addEventListener('iceconnectionstatechange', () => {
         const state = pc.iceConnectionState;
         addConnLog(`${labelPrefix} → ICE: ${state}`, state === 'failed' ? 'err' : (state === 'connected' || state === 'completed' ? 'ok' : 'info'));
         if (state === 'checking') {
           updateConnStatusUI("Negociando Firewall/NAT...", "amber");
         } else if (state === 'connected' || state === 'completed') {
+          if (iceStallTimer) { clearTimeout(iceStallTimer); iceStallTimer = null; }
           if (pc.getStats) {
             pc.getStats().then((stats) => {
               let viaRelay = false;
@@ -2049,6 +2104,7 @@ try {
       const handleOpen = () => {
         if (openedOnce) return;
         openedOnce = true;
+        if (iceStallTimer) { clearTimeout(iceStallTimer); iceStallTimer = null; }
         if (dataRetryTimer) { clearTimeout(dataRetryTimer); dataRetryTimer = null; }
         dataRetryCount = 0;
         updateDataChannelBadge(true);
@@ -2731,6 +2787,8 @@ try {
     window.disconnectSession = function(silent = false) {
       if (sessionTimerInterval) clearInterval(sessionTimerInterval);
       if (pingInterval) clearInterval(pingInterval);
+      if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
+      if (iceStallTimer) { clearTimeout(iceStallTimer); iceStallTimer = null; }
       if (videoRetryTimer) { clearTimeout(videoRetryTimer); videoRetryTimer = null; }
       if (dataRetryTimer) { clearTimeout(dataRetryTimer); dataRetryTimer = null; }
       if (activeDataConn) { try { activeDataConn.close(); } catch(e){} activeDataConn = null; }
