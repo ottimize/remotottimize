@@ -841,51 +841,35 @@
     function getRtcIceConfig(forceRelayOverride = null) {
       const useRelayOnly = forceRelayOverride !== null ? !!forceRelayOverride : !!turnSettings.forceRelay;
 
-      const turnTls443Servers = [
+      const publicTurnServers = [
         {
           urls: [
             'turns:openrelay.metered.ca:443?transport=tcp',
-            'turn:openrelay.metered.ca:443?transport=tcp',
-            'turn:openrelay.metered.ca:80?transport=tcp'
+            'turn:openrelay.metered.ca:443?transport=tcp'
           ],
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        },
-        {
-          urls: [
-            'turns:standard.relay.metered.ca:443?transport=tcp',
-            'turn:standard.relay.metered.ca:443?transport=tcp',
-            'turn:standard.relay.metered.ca:80?transport=tcp'
-          ],
-          username: 'e8dd65b92f6dde6443d33b8a',
-          credential: '3B3C7s6X+h3t32B+'
-        }
-      ];
-
-      const turnUdpServers = [
-        {
-          urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443'],
           username: 'openrelayproject',
           credential: 'openrelayproject'
         }
       ];
 
-      const servers = useRelayOnly
-        ? [...turnTls443Servers]
-        : [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun.cloudflare.com:3478' },
-            ...turnTls443Servers,
-            ...turnUdpServers
-          ];
-
+      // Se o técnico cadastrou um TURN próprio (Metered / Cloudflare / Coturn), prioriza ele
+      const turnList = [];
       if (turnSettings.customUrl) {
         const customEntry = { urls: turnSettings.customUrl };
         if (turnSettings.customUser) customEntry.username = turnSettings.customUser;
         if (turnSettings.customPass) customEntry.credential = turnSettings.customPass;
-        servers.unshift(customEntry);
+        turnList.push(customEntry);
+      } else {
+        turnList.push(...publicTurnServers);
       }
+
+      const servers = useRelayOnly
+        ? [...turnList]
+        : [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun.cloudflare.com:3478' },
+            ...turnList
+          ];
 
       return {
         iceServers: servers,
@@ -969,58 +953,101 @@
     window.testTurnConnectivity = async function() {
       const box = document.getElementById('turnDiagBox');
       box.classList.remove('hidden');
-      box.innerHTML = '<p class="text-amber-300">Testando passagem pelo firewall (STUN + TURN 443)...</p>';
+      box.innerHTML = '<p class="text-amber-300">Testando passagem real pelo firewall (Coleta + Envio de pacote via TURN 443)...</p>';
 
       const tempSettings = {
-        forceRelay: document.getElementById('chkForceTurnRelay').checked,
+        forceRelay: true,
         customUrl: document.getElementById('inputTurnUrl').value.trim(),
         customUser: document.getElementById('inputTurnUser').value.trim(),
         customPass: document.getElementById('inputTurnPass').value.trim()
       };
       const prevSettings = turnSettings;
       turnSettings = tempSettings;
-      const cfg = getRtcIceConfig();
+      const cfg = getRtcIceConfig(true);
       turnSettings = prevSettings;
 
-      const found = { host: 0, srflx: 0, relay: 0 };
+      const found = { relay: 0 };
       const relayDetails = [];
-      let pc = null;
+      const iceErrors = [];
+      let pcA = null;
+      let pcB = null;
+      let dataRelayed = false;
+      let rttMs = null;
+
       try {
-        pc = new RTCPeerConnection(cfg);
-        pc.createDataChannel('diag');
-        pc.onicecandidate = (e) => {
+        pcA = new RTCPeerConnection(cfg);
+        pcB = new RTCPeerConnection(cfg);
+
+        const dcA = pcA.createDataChannel('turn-loopback');
+        const t0 = Date.now();
+
+        const relayPromise = new Promise((resolve) => {
+          pcB.ondatachannel = (ev) => {
+            ev.channel.onmessage = (m) => {
+              if (m.data === 'PING_TURN') {
+                dataRelayed = true;
+                rttMs = Date.now() - t0;
+                resolve(true);
+              }
+            };
+          };
+          dcA.onopen = () => {
+            try { dcA.send('PING_TURN'); } catch (e) {}
+          };
+          setTimeout(() => resolve(false), 6000);
+        });
+
+        pcA.onicecandidate = (e) => {
           if (e.candidate && e.candidate.candidate) {
+            pcB.addIceCandidate(e.candidate).catch(() => {});
             const c = e.candidate.candidate;
-            if (c.includes(' typ host')) found.host++;
-            if (c.includes(' typ srflx')) found.srflx++;
             if (c.includes(' typ relay')) {
               found.relay++;
               const parts = c.split(' ');
               const proto = (parts[2] || '').toUpperCase();
               const ip = parts[4] || '';
-              if (ip && relayDetails.length < 4) relayDetails.push(`${proto} → ${ip}`);
+              if (ip && relayDetails.length < 3) relayDetails.push(`${proto} → ${ip}`);
             }
           }
         };
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
+        pcB.onicecandidate = (e) => {
+          if (e.candidate && e.candidate.candidate) {
+            pcA.addIceCandidate(e.candidate).catch(() => {});
+          }
+        };
+        pcA.onicecandidateerror = (ev) => {
+          if (ev && ev.errorCode && iceErrors.length < 2) {
+            iceErrors.push(`${ev.url || 'TURN'} (erro ${ev.errorCode})`);
+          }
+        };
 
-        await new Promise((resolve) => setTimeout(resolve, 3500));
-        pc.close();
+        const offer = await pcA.createOffer();
+        await pcA.setLocalDescription(offer);
+        await pcB.setRemoteDescription(offer);
+        const answer = await pcB.createAnswer();
+        await pcB.setLocalDescription(answer);
+        await pcA.setRemoteDescription(answer);
+
+        await relayPromise;
+        try { pcA.close(); } catch (e) {}
+        try { pcB.close(); } catch (e) {}
 
         const relayOk = found.relay > 0;
-        const stunOk = found.srflx > 0;
         box.innerHTML = `
-          <p class="font-bold ${relayOk ? 'text-emerald-400' : 'text-rose-400'}">
-            ${relayOk ? '✓ TURN Relay 443 LIBERADO (Atravessa pfSense!)' : '✗ Nenhum candidato TURN Relay obtido'}
+          <p class="font-bold ${dataRelayed ? 'text-emerald-400' : (relayOk ? 'text-amber-300' : 'text-rose-400')}">
+            ${dataRelayed
+              ? `✓ TURN 443 100% FUNCIONAL — Pacote entregue em ${rttMs}ms (Atravessa pfSense!)`
+              : (relayOk
+                  ? '⚠ TURN respondeu à coleta, mas NÃO entregou dados (servidor público sobrecarregado ou bloqueado)'
+                  : '✗ Nenhum candidato TURN Relay 443 obtido')}
           </p>
-          <p class="text-slate-400">Candidatos coletados → Local (host): <strong class="text-white">${found.host}</strong> | Público (STUN): <strong class="text-white">${found.srflx}</strong> | Relay (TURN): <strong class="${relayOk ? 'text-emerald-400' : 'text-rose-400'}">${found.relay}</strong></p>
-          ${relayDetails.length ? `<p class="text-slate-400">Relays ativos: <strong class="text-emerald-300">${relayDetails.join(' | ')}</strong></p>` : ''}
-          ${!relayOk ? '<p class="text-amber-300 mt-1">O firewall pode estar bloqueando TURN público ou exigindo um servidor TURN próprio (porta TCP 443). Cadastre um servidor TURN gratuito (ex: metered.ca) acima.</p>' : ''}
-          ${relayOk && !stunOk ? '<p class="text-sky-300 mt-1">TURN 443 passou! Lembre-se de marcar "Forçar Modo Relay" nos DOIS lados (Técnico e Cliente) se ambos estiverem atrás de firewall.</p>' : ''}
+          <p class="text-slate-400">Candidatos Relay coletados: <strong class="${relayOk ? 'text-emerald-400' : 'text-rose-400'}">${found.relay}</strong> ${relayDetails.length ? `(${relayDetails.join(' | ')})` : ''}</p>
+          ${iceErrors.length ? `<p class="text-rose-400">Erros ICE: ${iceErrors.join(' | ')}</p>` : ''}
+          ${!dataRelayed ? '<p class="text-amber-300 mt-1">Solução definitiva para pfSense: crie uma conta gratuita em <strong>metered.ca/tools/openrelay</strong> (50GB/mês grátis) e cole a URL <code>turns:...443?transport=tcp</code>, usuário e senha acima.</p>' : ''}
         `;
       } catch (err) {
-        if (pc) try { pc.close(); } catch (e) {}
+        if (pcA) try { pcA.close(); } catch (e) {}
+        if (pcB) try { pcB.close(); } catch (e) {}
         box.innerHTML = `<p class="text-rose-400">Erro no diagnóstico: ${err.message}</p>`;
       }
     };
@@ -1776,10 +1803,6 @@ try {
                 setTimeout(triggerHostVideoCall, 250);
               });
             }
-            // Envia o vídeo em paralelo após 2.5s caso o canal de dados ainda esteja negociando ICE
-            setTimeout(() => {
-              if (!videoSent && activeDataConn === conn) triggerHostVideoCall();
-            }, 2500);
           });
 
           hostPeer.on('call', (call) => {
@@ -2068,8 +2091,17 @@ try {
           if (c.includes(' typ host')) candCount.host++;
           if (c.includes(' typ srflx')) candCount.srflx++;
           if (c.includes(' typ relay')) candCount.relay++;
-        } else if (e.candidate === null) {
-          addConnLog(`${labelPrefix} → Candidatos ICE: host=${candCount.host}, stun=${candCount.srflx}, relay=${candCount.relay}`, candCount.relay > 0 ? 'ok' : 'warn');
+        } else {
+          addConnLog(
+            `${labelPrefix} → Candidatos coletados (host: ${candCount.host}, stun: ${candCount.srflx}, relay: ${candCount.relay})`,
+            candCount.relay > 0 ? 'ok' : 'info'
+          );
+        }
+      });
+
+      pc.addEventListener('icecandidateerror', (ev) => {
+        if (ev && ev.errorCode && ev.errorCode !== 701) {
+          addConnLog(`${labelPrefix} → Erro TURN/STUN (${ev.errorCode}): ${ev.url || ''}`, 'warn');
         }
       });
 
