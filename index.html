@@ -161,6 +161,13 @@
           <span>Link do Cliente</span>
         </button>
 
+        <!-- Botão Chave TURN Gratuita (Visível na Área do Técnico) -->
+        <button onclick="openTurnKeyModal()" title="Colar chave TURN gratuita (Metered.ca) para atravessar pfSense/CGNAT" class="tech-only-ui hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Chave TURN</span>
+          <span id="turnKeyBadge" class="hidden px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300 text-[10px] font-bold">OK</span>
+        </button>
+
         <!-- Botão Modos (Visível na Área do Técnico) -->
         <button onclick="toggleModal('modalModeSelect', true)" class="tech-only-ui hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
@@ -498,6 +505,9 @@
               <button onclick="requestVideoRetry()" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-semibold transition flex items-center gap-1.5">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Reconectar Agora
               </button>
+              <button onclick="openTurnKeyModal()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Chave TURN (Grátis)
+              </button>
               <button onclick="copyConnLog()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition flex items-center gap-1.5">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Log
               </button>
@@ -616,6 +626,85 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: CHAVE TURN GRATUITA (METERED / COTURN) ==================== -->
+  <div id="modalTurnKey" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 text-amber-400"></i>
+          Chave TURN Gratuita (Atravessar pfSense / CGNAT)
+        </h3>
+        <button onclick="toggleModal('modalTurnKey', false)" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Cole abaixo sua <strong>URL da API gratuita do Metered.ca</strong> (20 GB/mês grátis, sem cartão) para liberar a conexão mesmo quando o pfSense ou a operadora bloquear o P2P direto. Ao clicar em <strong>Link do Cliente</strong>, essa chave vai embutida automaticamente no link.
+      </p>
+
+      <!-- Campo Principal: URL da API Metered -->
+      <div class="p-3.5 rounded-xl bg-slate-950 border border-amber-500/30 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label for="inputMeteredApiUrl" class="text-xs font-bold text-amber-300">URL da API Gratuita (Metered.ca)</label>
+          <a href="https://www.metered.ca/tools/openrelay/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-400 hover:underline flex items-center gap-1">
+            Obter chave grátis <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+        </div>
+        <input
+          id="inputMeteredApiUrl"
+          type="text"
+          placeholder="https://seuapp.metered.live/api/v1/turn/credentials?apiKey=..."
+          class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder-slate-500 outline-none focus:border-amber-500"
+        />
+        <p class="text-[11px] text-slate-400">
+          Opcional: se preferir, você também pode colar apenas a <code class="text-slate-300">apiKey</code> junto com a URL completa fornecida no painel do Metered.
+        </p>
+      </div>
+
+      <!-- Opção alternativa: TURN Manual -->
+      <details class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+        <summary class="text-xs font-bold text-slate-300 cursor-pointer select-none">
+          Ou configurar servidor TURN manual (Coturn / Credencial fixa)
+        </summary>
+        <div class="space-y-2 mt-3">
+          <input id="inputManualTurnUrl" type="text" placeholder="Ex: turns:global.relay.metered.ca:443?transport=tcp" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder-slate-500 outline-none focus:border-sky-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="inputManualTurnUser" type="text" placeholder="Usuário TURN" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder-slate-500 outline-none focus:border-sky-500" />
+            <input id="inputManualTurnPass" type="password" placeholder="Senha / Credencial TURN" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder-slate-500 outline-none focus:border-sky-500" />
+          </div>
+        </div>
+      </details>
+
+      <!-- Modo Relay Forçado (Opcional) -->
+      <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+        <input id="chkForceTurnRelay" type="checkbox" class="mt-0.5 w-4 h-4 accent-amber-500 rounded" />
+        <div>
+          <p class="text-xs font-semibold text-slate-200">Forçar uso do TURN (ignorar tentativa P2P direta)</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Deixe desmarcado para tentar P2P direto primeiro e usar o TURN automaticamente só quando precisar.</p>
+        </div>
+      </label>
+
+      <!-- Resultado do Teste -->
+      <div id="turnTestResult" class="hidden p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 space-y-1"></div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button onclick="saveTurnKeyConfig()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="save" class="w-4 h-4"></i> Salvar Chave
+        </button>
+        <button onclick="testTurnKeyNow()" class="py-2.5 px-4 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="activity" class="w-4 h-4"></i> Testar Chave
+        </button>
+        <button onclick="clearTurnKeyConfig()" class="py-2.5 px-3 rounded-xl bg-rose-600/15 hover:bg-rose-600/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition">
+          Limpar
+        </button>
+        <button onclick="toggleModal('modalTurnKey', false)" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== SCRIPT PRINCIPAL ==================== -->
   <script>
     // -------------------------------------------------------------
@@ -693,7 +782,11 @@
 
     window.copyPortalLink = function(targetMode) {
       const base = window.location.href.split('?')[0].split('#')[0];
-      const url = `${base}?modo=${targetMode}`;
+      let url = `${base}?modo=${targetMode}`;
+      if (targetMode === 'cliente' && hasTurnConfigured()) {
+        const encoded = encodeTurnConfigForUrl();
+        if (encoded) url += `&t=${encodeURIComponent(encoded)}`;
+      }
       const temp = document.createElement('textarea');
       temp.value = url;
       temp.style.position = 'fixed';
@@ -704,7 +797,9 @@
         document.execCommand('copy');
         showToast(
           targetMode === 'cliente'
-            ? "Link exclusivo do CLIENTE copiado! Envie para o cliente."
+            ? (hasTurnConfigured()
+                ? "Link do CLIENTE copiado (com sua Chave TURN embutida)!"
+                : "Link exclusivo do CLIENTE copiado! Envie para o cliente.")
             : "Link exclusivo do TÉCNICO copiado!",
           "success"
         );
@@ -715,20 +810,339 @@
     };
 
     // -------------------------------------------------------------
-    // 1. CONFIGURAÇÃO P2P DIRETA GRATUITA (SOMENTE STUN, SEM TÚNEL)
+    // 1. CONFIGURAÇÃO P2P DIRETA + CHAVE TURN GRATUITA (OPCIONAL)
     // -------------------------------------------------------------
+    const TURN_STORAGE_KEY = 'ottimize_turn_free_v1';
+    let turnConfig = {
+      apiUrl: '',
+      manualUrl: '',
+      manualUser: '',
+      manualPass: '',
+      forceRelay: false
+    };
+    let dynamicTurnServers = [];
+    let lastTurnFetchAt = 0;
+
+    function hasTurnConfigured() {
+      return !!(turnConfig.apiUrl || turnConfig.manualUrl);
+    }
+
+    function encodeTurnConfigForUrl() {
+      try {
+        const payload = {};
+        if (turnConfig.apiUrl) payload.a = turnConfig.apiUrl;
+        if (turnConfig.manualUrl) payload.u = turnConfig.manualUrl;
+        if (turnConfig.manualUser) payload.n = turnConfig.manualUser;
+        if (turnConfig.manualPass) payload.p = turnConfig.manualPass;
+        if (turnConfig.forceRelay) payload.r = 1;
+        return btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function loadTurnConfig() {
+      try {
+        const raw = localStorage.getItem(TURN_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          turnConfig = {
+            apiUrl: (parsed.apiUrl || '').trim(),
+            manualUrl: (parsed.manualUrl || '').trim(),
+            manualUser: (parsed.manualUser || '').trim(),
+            manualPass: (parsed.manualPass || '').trim(),
+            forceRelay: !!parsed.forceRelay
+          };
+        }
+      } catch (e) {}
+
+      // Se o link do cliente trouxe a chave TURN embutida (?t=...), aplica automaticamente
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('t');
+        if (token) {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(token))));
+          if (decoded && (decoded.a || decoded.u)) {
+            turnConfig = {
+              apiUrl: (decoded.a || '').trim(),
+              manualUrl: (decoded.u || '').trim(),
+              manualUser: (decoded.n || '').trim(),
+              manualPass: (decoded.p || '').trim(),
+              forceRelay: !!decoded.r
+            };
+          }
+        }
+      } catch (e) {}
+
+      updateTurnBadgeUI();
+    }
+
+    function updateTurnBadgeUI() {
+      const badge = document.getElementById('turnKeyBadge');
+      if (!badge) return;
+      if (hasTurnConfigured()) {
+        badge.classList.remove('hidden');
+        badge.innerText = turnConfig.forceRelay ? 'RELAY' : 'OK';
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    async function refreshDynamicTurnServers(force = false) {
+      if (!turnConfig.apiUrl) {
+        dynamicTurnServers = [];
+        return [];
+      }
+      const now = Date.now();
+      if (!force && dynamicTurnServers.length > 0 && (now - lastTurnFetchAt) < 10 * 60 * 1000) {
+        return dynamicTurnServers;
+      }
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        const res = await fetch(turnConfig.apiUrl, { signal: ctrl.signal, cache: 'no-store' });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (Array.isArray(data.iceServers) ? data.iceServers : []);
+        if (list.length > 0) {
+          dynamicTurnServers = list;
+          lastTurnFetchAt = now;
+        }
+        return dynamicTurnServers;
+      } catch (err) {
+        addConnLog(`Aviso: não foi possível carregar credenciais da URL TURN (${err.message}).`, 'warn');
+        return dynamicTurnServers;
+      }
+    }
+
     function getRtcIceConfig() {
+      const stunServers = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ];
+
+      const turnList = [];
+      if (dynamicTurnServers.length > 0) {
+        turnList.push(...dynamicTurnServers);
+      }
+      if (turnConfig.manualUrl) {
+        const entry = { urls: turnConfig.manualUrl };
+        if (turnConfig.manualUser) entry.username = turnConfig.manualUser;
+        if (turnConfig.manualPass) entry.credential = turnConfig.manualPass;
+        turnList.unshift(entry);
+      }
+
+      const useRelayOnly = turnConfig.forceRelay && turnList.length > 0;
       return {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun.cloudflare.com:3478' }
-        ],
-        iceTransportPolicy: 'all',
+        iceServers: useRelayOnly ? turnList : [...stunServers, ...turnList],
+        iceTransportPolicy: useRelayOnly ? 'relay' : 'all',
         iceCandidatePoolSize: 2
       };
     }
+
+    window.openTurnKeyModal = function() {
+      document.getElementById('inputMeteredApiUrl').value = turnConfig.apiUrl || '';
+      document.getElementById('inputManualTurnUrl').value = turnConfig.manualUrl || '';
+      document.getElementById('inputManualTurnUser').value = turnConfig.manualUser || '';
+      document.getElementById('inputManualTurnPass').value = turnConfig.manualPass || '';
+      document.getElementById('chkForceTurnRelay').checked = !!turnConfig.forceRelay;
+      toggleModal('modalTurnKey', true);
+    };
+
+    window.saveTurnKeyConfig = async function() {
+      turnConfig = {
+        apiUrl: document.getElementById('inputMeteredApiUrl').value.trim(),
+        manualUrl: document.getElementById('inputManualTurnUrl').value.trim(),
+        manualUser: document.getElementById('inputManualTurnUser').value.trim(),
+        manualPass: document.getElementById('inputManualTurnPass').value.trim(),
+        forceRelay: document.getElementById('chkForceTurnRelay').checked
+      };
+      try {
+        localStorage.setItem(TURN_STORAGE_KEY, JSON.stringify(turnConfig));
+      } catch (e) {}
+
+      dynamicTurnServers = [];
+      lastTurnFetchAt = 0;
+      if (turnConfig.apiUrl) {
+        await refreshDynamicTurnServers(true);
+      }
+      updateTurnBadgeUI();
+      if (signalingMode === 'cloud' && !isRestrictedPreview()) {
+        initPeerCloud();
+      }
+      toggleModal('modalTurnKey', false);
+      showToast(
+        hasTurnConfigured()
+          ? "Chave TURN salva! Ao copiar o 'Link do Cliente', ela irá embutida automaticamente."
+          : "Configuração salva (Modo P2P Direto).",
+        "success"
+      );
+    };
+
+    window.clearTurnKeyConfig = function() {
+      turnConfig = { apiUrl: '', manualUrl: '', manualUser: '', manualPass: '', forceRelay: false };
+      dynamicTurnServers = [];
+      lastTurnFetchAt = 0;
+      try { localStorage.removeItem(TURN_STORAGE_KEY); } catch (e) {}
+      document.getElementById('inputMeteredApiUrl').value = '';
+      document.getElementById('inputManualTurnUrl').value = '';
+      document.getElementById('inputManualTurnUser').value = '';
+      document.getElementById('inputManualTurnPass').value = '';
+      document.getElementById('chkForceTurnRelay').checked = false;
+      const box = document.getElementById('turnTestResult');
+      if (box) box.classList.add('hidden');
+      updateTurnBadgeUI();
+      showToast("Chave TURN removida. Voltando para P2P Direto.", "info");
+    };
+
+    window.testTurnKeyNow = async function() {
+      const box = document.getElementById('turnTestResult');
+      box.classList.remove('hidden');
+      box.innerHTML = '<p class="text-amber-300">Testando chave TURN e entrega real de pacote...</p>';
+
+      const apiUrl = document.getElementById('inputMeteredApiUrl').value.trim();
+      const manualUrl = document.getElementById('inputManualTurnUrl').value.trim();
+      const manualUser = document.getElementById('inputManualTurnUser').value.trim();
+      const manualPass = document.getElementById('inputManualTurnPass').value.trim();
+
+      if (!apiUrl && !manualUrl) {
+        box.innerHTML = '<p class="text-rose-400">Cole primeiro a URL da API gratuita do Metered.ca ou informe um servidor TURN manual.</p>';
+        return;
+      }
+
+      let testServers = [];
+      if (apiUrl) {
+        try {
+          const res = await fetch(apiUrl, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (Array.isArray(data.iceServers) ? data.iceServers : []);
+          testServers.push(...list);
+        } catch (err) {
+          box.innerHTML = `<p class="text-rose-400">✗ Erro ao consultar URL da API: ${err.message}. Verifique se copiou a URL completa.</p>`;
+          return;
+        }
+      }
+      if (manualUrl) {
+        const entry = { urls: manualUrl };
+        if (manualUser) entry.username = manualUser;
+        if (manualPass) entry.credential = manualPass;
+        testServers.unshift(entry);
+      }
+
+      if (!testServers.length) {
+        box.innerHTML = '<p class="text-rose-400">✗ A URL não retornou nenhum servidor TURN válido.</p>';
+        return;
+      }
+
+      // Teste real de loopback forçando Relay entre 2 RTCPeerConnections
+      let pc1 = null;
+      let pc2 = null;
+      let relayCount = 0;
+      let deliveredMs = null;
+      try {
+        const cfg = { iceServers: testServers, iceTransportPolicy: 'relay' };
+        pc1 = new RTCPeerConnection(cfg);
+        pc2 = new RTCPeerConnection(cfg);
+        const started = Date.now();
+
+        const delivered = new Promise((resolve) => {
+          const timer = setTimeout(() => resolve(false), 6000);
+          pc2.ondatachannel = (ev) => {
+            ev.channel.onmessage = () => {
+              deliveredMs = Date.now() - started;
+              clearTimeout(timer);
+              resolve(true);
+            };
+          };
+          const dc = pc1.createDataChannel('turn-test');
+          dc.onopen = () => dc.send('ping');
+        });
+
+        pc1.onicecandidate = (e) => {
+          if (e.candidate) {
+            if (e.candidate.candidate && e.candidate.candidate.includes(' typ relay')) relayCount++;
+            pc2.addIceCandidate(e.candidate).catch(() => {});
+          }
+        };
+        pc2.onicecandidate = (e) => {
+          if (e.candidate) pc1.addIceCandidate(e.candidate).catch(() => {});
+        };
+
+        const offer = await pc1.createOffer();
+        await pc1.setLocalDescription(offer);
+        await pc2.setRemoteDescription(offer);
+        const answer = await pc2.createAnswer();
+        await pc2.setLocalDescription(answer);
+        await pc1.setRemoteDescription(answer);
+
+        const ok = await delivered;
+        pc1.close();
+        pc2.close();
+
+        if (ok) {
+          box.innerHTML = `
+            <p class="font-bold text-emerald-400">✓ CHAVE TURN 100% FUNCIONAL! (Pacote entregue em ${deliveredMs} ms)</p>
+            <p class="text-slate-400">Servidores carregados: <strong class="text-white">${testServers.length}</strong> | Candidatos Relay: <strong class="text-emerald-300">${relayCount}</strong></p>
+            <p class="text-sky-300 mt-1">Clique em "Salvar Chave" e envie o "Link do Cliente" atualizado.</p>
+          `;
+        } else {
+          box.innerHTML = `
+            <p class="font-bold text-rose-400">✗ A chave retornou servidores, mas o túnel Relay não entregou dados.</p>
+            <p class="text-slate-400">Servidores carregados: <strong class="text-white">${testServers.length}</strong> | Candidatos Relay: <strong class="text-amber-300">${relayCount}</strong></p>
+            <p class="text-amber-300 mt-1">Verifique se a chave está ativa no painel do Metered ou se o firewall bloqueia a porta configurada.</p>
+          `;
+        }
+      } catch (err) {
+        if (pc1) try { pc1.close(); } catch (e) {}
+        if (pc2) try { pc2.close(); } catch (e) {}
+        box.innerHTML = `<p class="text-rose-400">Erro no teste TURN: ${err.message}</p>`;
+      }
+    };
+
+    // -------------------------------------------------------------
+    // 1B. ESTADO GLOBAL E LOG DE DIAGNÓSTICO
+    // -------------------------------------------------------------
+    let signalingMode = 'cloud'; // 'cloud' | 'local'
+    let currentRole = null;      // 'tech' | 'host'
+    let currentRoomCode = null;
+    let generatedClientCode = '';
+
+    let peer = null;
+    let peerReconnectTimer = null;
+    let peerOpenTimeout = null;
+    let peerRetryCount = 0;
+    let activeDataConn = null;
+    let activeMediaCall = null;
+    let localMediaStream = null;
+
+    let broadcastChannel = null;
+    let nativePeerConn = null;
+    let nativeDataChannel = null;
+
+    let sessionTimerInterval = null;
+    let pingInterval = null;
+    let videoRetryTimer = null;
+    let dataRetryTimer = null;
+    let techPeerOpenTimer = null;
+    let videoRetryCount = 0;
+    let dataRetryCount = 0;
+    let sessionStartTime = null;
+    let videoFitMode = 'contain';
+
+    // Ferramentas do Técnico: 'control' | 'pointer' | 'draw'
+    let activeTechTool = 'pointer';
+    let isDrawing = false;
+    let lastDrawPt = null;
+    let lastMoveSentAt = 0;
+
+    // Ponte Local de Controle Real (Windows .bat na porta 8765)
+    let isLocalBridgeOnline = false;
+    let isRemoteBridgeOnline = false;
+    let bridgePollInterval = null;
+    let activeBridgeBaseUrl = 'http://localhost:8765';
 
     function addConnLog(message, level = 'info') {
       const box = document.getElementById('liveConnLog');
@@ -754,10 +1168,10 @@
 
     window.copyConnLog = function() {
       const box = document.getElementById('liveConnLog');
-      const text = box ? box.innerText.trim() : '';
-      if (!text) return showToast("Nenhum log disponível ainda.", "info");
+      if (!box) return;
+      const text = Array.from(box.querySelectorAll('p')).map(p => p.textContent).join('\n');
       const temp = document.createElement('textarea');
-      temp.value = text;
+      temp.value = text || 'Sem registros no log.';
       temp.style.position = 'fixed';
       temp.style.opacity = '0';
       document.body.appendChild(temp);
@@ -771,63 +1185,37 @@
       document.body.removeChild(temp);
     };
 
-    // Estado global da sessão
-    let signalingMode = 'cloud'; // 'cloud' | 'local'
-    let currentRole = null;      // 'tech' | 'host'
-    let currentRoomCode = null;
-    let generatedClientCode = '';
-
-    let peer = null;
-    let peerReconnectTimer = null;
-    let peerOpenTimeout = null;
-    let peerRetryCount = 0;
-    let activeDataConn = null;
-    let activeMediaCall = null;
-    let localMediaStream = null;
-
-    let broadcastChannel = null;
-    let nativePeerConn = null;
-    let nativeDataChannel = null;
-
-    let sessionTimerInterval = null;
-    let pingInterval = null;
-    let videoRetryTimer = null;
-    let dataRetryTimer = null;
-    let techPeerOpenTimer = null;
-    let dataRetryCount = 0;
-    let videoRetryCount = 0;
-    let sessionStartTime = null;
-    let videoFitMode = 'contain';
-
-    // Ferramentas do Técnico: 'control' | 'pointer' | 'draw'
-    let activeTechTool = 'pointer';
-    let isDrawing = false;
-    let lastDrawPt = null;
-    let lastMoveSentAt = 0;
-
-    // Ponte Local de Controle Real (Windows .bat em localhost:8765 / 127.0.0.1:8765)
-    let isLocalBridgeOnline = false;
-    let isRemoteBridgeOnline = false;
-    let bridgePollInterval = null;
-    let activeBridgeBaseUrl = 'http://localhost:8765';
+    function updateDataChannelBadge(state) {
+      const badge = document.getElementById('dataChannelBadge');
+      if (!badge) return;
+      if (state === true || state === 'open') {
+        badge.innerText = 'Canal P2P Ativo';
+        badge.className = 'text-[10px] text-emerald-400 font-semibold';
+      } else if (state === 'connecting') {
+        badge.innerText = 'Conectando canal...';
+        badge.className = 'text-[10px] text-amber-400 font-semibold';
+      } else {
+        badge.innerText = 'Canal desconectado';
+        badge.className = 'text-[10px] text-rose-400 font-semibold';
+      }
+    }
 
     // -------------------------------------------------------------
     // 2. INICIALIZAÇÃO E DETECÇÃO DE AMBIENTE
     // -------------------------------------------------------------
     function isRestrictedPreview() {
       try {
-        return (
-          window.location.protocol === 'about:' ||
-          window.location.protocol === 'blob:' ||
-          window.location.href.startsWith('about:srcdoc')
-        );
+        return window.location.protocol === 'about:' ||
+               window.location.protocol === 'blob:' ||
+               window.location.href.startsWith('about:srcdoc');
       } catch (e) {
         return true;
       }
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       if (window.lucide) lucide.createIcons();
+      loadTurnConfig();
       setActivePortal(detectInitialPortalFromUrl());
       regenerateClientCode();
       setupTechInteractionHandlers();
@@ -846,6 +1234,7 @@
         document.getElementById('signalingStatusText').innerText = "Modo Local (Sandbox)";
       } else {
         signalingMode = 'cloud';
+        if (turnConfig.apiUrl) await refreshDynamicTurnServers();
         initPeerCloud();
       }
     });
@@ -859,15 +1248,15 @@
       }
     });
 
-    window.regenerateClientCode = function() {
+    function regenerateClientCode() {
       const part1 = Math.floor(100 + Math.random() * 900);
       const part2 = Math.floor(100 + Math.random() * 900);
       generatedClientCode = `${part1}-${part2}`;
       const el = document.getElementById('clientCodeDisplay');
       if (el) el.innerText = generatedClientCode;
-    };
+    }
 
-    window.copyClientCode = function() {
+    function copyClientCode() {
       const text = generatedClientCode;
       const temp = document.createElement('textarea');
       temp.value = text;
@@ -882,7 +1271,7 @@
         showToast("Copie manualmente: " + text, "info");
       }
       document.body.removeChild(temp);
-    };
+    }
 
     // -------------------------------------------------------------
     // 3. ATIVADOR RÁPIDO WINDOWS (.BAT SEM INSTALAR NADA)
@@ -974,21 +1363,20 @@ public class RemoteInput {
 }
 
 $port = 8765
-$listenerV4 = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $port)
+$listeners = @()
 try {
-    $listenerV4.Start()
+    $l4 = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $port)
+    $l4.Start()
+    $listeners += $l4
 } catch {
     Write-Host "[ERRO] A porta $port ja esta em uso. Feche outra janela do ativador e tente novamente." -ForegroundColor Yellow
     exit 1
 }
-
-$listenerV6 = $null
 try {
-    $listenerV6 = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::IPv6Loopback, $port)
-    $listenerV6.Start()
-} catch {
-    $listenerV6 = $null
-}
+    $l6 = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::IPv6Loopback, $port)
+    $l6.Start()
+    $listeners += $l6
+} catch {}
 
 Write-Host "[OK] Controle Remoto ATIVO na porta $port (IPv4 + IPv6 localhost)!" -ForegroundColor Green
 Write-Host "Pode minimizar esta janela. Para encerrar o controle, basta fecha-la." -ForegroundColor Cyan
@@ -996,7 +1384,7 @@ Write-Host "Pode minimizar esta janela. Para encerrar o controle, basta fecha-la
 $crlf = ([char]13) + ([char]10)
 $corsHeaders = "Access-Control-Allow-Origin: *$crlf" +
                "Access-Control-Allow-Methods: GET, POST, OPTIONS$crlf" +
-               "Access-Control-Allow-Headers: Content-Type, Access-Control-Request-Private-Network$crlf" +
+               "Access-Control-Allow-Headers: Content-Type$crlf" +
                "Access-Control-Allow-Private-Network: true$crlf" +
                "Connection: close$crlf"
 
@@ -1014,137 +1402,135 @@ function Send-HttpResponse($stream, $status, $body, $contentType) {
     $stream.Flush()
 }
 
-try {
-    while ($true) {
-        $client = $null
-        if ($listenerV4.Pending()) {
-            $client = $listenerV4.AcceptTcpClient()
-        } elseif ($listenerV6 -and $listenerV6.Pending()) {
-            $client = $listenerV6.AcceptTcpClient()
-        } else {
-            Start-Sleep -Milliseconds 10
-            continue
+function Handle-Client($client) {
+    try {
+        $client.ReceiveTimeout = 2000
+        $client.SendTimeout = 2000
+        $stream = $client.GetStream()
+
+        $ms = New-Object System.IO.MemoryStream
+        $buf = New-Object byte[] 4096
+        $headerEnd = -1
+        $rawHeaderStr = ""
+
+        while ($headerEnd -lt 0) {
+            $read = $stream.Read($buf, 0, $buf.Length)
+            if ($read -le 0) { break }
+            $ms.Write($buf, 0, $read)
+            $rawHeaderStr = [System.Text.Encoding]::ASCII.GetString($ms.ToArray())
+            $headerEnd = $rawHeaderStr.IndexOf("$crlf$crlf")
+            if ($ms.Length -gt 65536) { break }
         }
-        try {
-            $client.ReceiveTimeout = 2000
-            $client.SendTimeout = 2000
-            $stream = $client.GetStream()
 
-            $ms = New-Object System.IO.MemoryStream
-            $buf = New-Object byte[] 4096
-            $headerEnd = -1
-            $rawHeaderStr = ""
+        if ($headerEnd -lt 0) { return }
 
-            while ($headerEnd -lt 0) {
+        $headerPart = $rawHeaderStr.Substring(0, $headerEnd)
+        $lines = $headerPart -split $crlf
+        $reqParts = $lines[0] -split " "
+        $method = $reqParts[0]
+        $path = if ($reqParts.Length -gt 1) { $reqParts[1] } else { "/" }
+
+        $contentLength = 0
+        foreach ($line in $lines) {
+            if ($line -match "^Content-Length:\\s*(\\d+)") {
+                $contentLength = [int]$matches[1]
+            }
+        }
+
+        if ($method -eq "OPTIONS") {
+            Send-HttpResponse $stream "204 No Content" "" "text/plain"
+            return
+        }
+
+        if ($path -eq "/ping") {
+            Send-HttpResponse $stream "200 OK" '{"status":"ok"}' "application/json"
+            return
+        }
+
+        if ($method -eq "POST" -and $path -eq "/cmd") {
+            $allBytes = $ms.ToArray()
+            $bodyStart = $headerEnd + 4
+            $bodyStream = New-Object System.IO.MemoryStream
+            if ($allBytes.Length -gt $bodyStart) {
+                $bodyStream.Write($allBytes, $bodyStart, $allBytes.Length - $bodyStart)
+            }
+            while ($bodyStream.Length -lt $contentLength) {
                 $read = $stream.Read($buf, 0, $buf.Length)
                 if ($read -le 0) { break }
-                $ms.Write($buf, 0, $read)
-                $rawHeaderStr = [System.Text.Encoding]::ASCII.GetString($ms.ToArray())
-                $headerEnd = $rawHeaderStr.IndexOf("$crlf$crlf")
-                if ($ms.Length -gt 65536) { break }
+                $bodyStream.Write($buf, 0, $read)
             }
+            $body = [System.Text.Encoding]::UTF8.GetString($bodyStream.ToArray())
 
-            if ($headerEnd -lt 0) {
-                $client.Close()
-                continue
-            }
+            try {
+                $data = $body | ConvertFrom-Json
+                $nx = if ($null -ne $data.x) { [double]$data.x } else { 0.0 }
+                $ny = if ($null -ne $data.y) { [double]$data.y } else { 0.0 }
 
-            $headerPart = $rawHeaderStr.Substring(0, $headerEnd)
-            $lines = $headerPart -split $crlf
-            $reqParts = $lines[0] -split " "
-            $method = $reqParts[0]
-            $path = if ($reqParts.Length -gt 1) { $reqParts[1] } else { "/" }
-
-            $contentLength = 0
-            foreach ($line in $lines) {
-                if ($line -match "^Content-Length:\\s*(\\d+)") {
-                    $contentLength = [int]$matches[1]
-                }
-            }
-
-            if ($method -eq "OPTIONS") {
-                Send-HttpResponse $stream "204 No Content" "" "text/plain"
-                continue
-            }
-
-            if ($path -eq "/ping") {
-                Send-HttpResponse $stream "200 OK" '{"status":"ok"}' "application/json"
-                continue
-            }
-
-            if ($method -eq "POST" -and $path -eq "/cmd") {
-                $allBytes = $ms.ToArray()
-                $bodyStart = $headerEnd + 4
-                $bodyStream = New-Object System.IO.MemoryStream
-                if ($allBytes.Length -gt $bodyStart) {
-                    $bodyStream.Write($allBytes, $bodyStart, $allBytes.Length - $bodyStart)
-                }
-                while ($bodyStream.Length -lt $contentLength) {
-                    $read = $stream.Read($buf, 0, $buf.Length)
-                    if ($read -le 0) { break }
-                    $bodyStream.Write($buf, 0, $read)
-                }
-                $body = [System.Text.Encoding]::UTF8.GetString($bodyStream.ToArray())
-
-                try {
-                    $data = $body | ConvertFrom-Json
-                    $nx = if ($null -ne $data.x) { [double]$data.x } else { 0.0 }
-                    $ny = if ($null -ne $data.y) { [double]$data.y } else { 0.0 }
-
-                    if ($data.action -eq "move") {
-                        [RemoteInput]::Move($nx, $ny)
-                    } elseif ($data.action -eq "mousedown") {
-                        $btn = if ($null -ne $data.button) { [int]$data.button } else { 0 }
-                        [RemoteInput]::MouseDown($nx, $ny, $btn)
-                    } elseif ($data.action -eq "mouseup") {
-                        $btn = if ($null -ne $data.button) { [int]$data.button } else { 0 }
-                        [RemoteInput]::MouseUp($nx, $ny, $btn)
-                    } elseif ($data.action -eq "click") {
-                        if ($data.button -eq 2) {
-                            [RemoteInput]::RightClick($nx, $ny)
-                        } else {
-                            [RemoteInput]::LeftClick($nx, $ny)
-                        }
-                    } elseif ($data.action -eq "dblclick") {
-                        [RemoteInput]::DoubleClick($nx, $ny)
-                    } elseif ($data.action -eq "scroll") {
-                        [RemoteInput]::Scroll([int](-$data.deltaY))
-                    } elseif ($data.action -eq "key") {
-                        $k = [string]$data.key
-                        switch ($k) {
-                            "Enter"      { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") }
-                            "Backspace"  { [System.Windows.Forms.SendKeys]::SendWait("{BACKSPACE}") }
-                            "Tab"        { [System.Windows.Forms.SendKeys]::SendWait("{TAB}") }
-                            "Escape"     { [System.Windows.Forms.SendKeys]::SendWait("{ESC}") }
-                            "Delete"     { [System.Windows.Forms.SendKeys]::SendWait("{DELETE}") }
-                            "ArrowUp"    { [System.Windows.Forms.SendKeys]::SendWait("{UP}") }
-                            "ArrowDown"  { [System.Windows.Forms.SendKeys]::SendWait("{DOWN}") }
-                            "ArrowLeft"  { [System.Windows.Forms.SendKeys]::SendWait("{LEFT}") }
-                            "ArrowRight" { [System.Windows.Forms.SendKeys]::SendWait("{RIGHT}") }
-                            " "          { [System.Windows.Forms.SendKeys]::SendWait(" ") }
-                            default {
-                                if ($k.Length -eq 1) {
-                                    $escaped = $k -replace '([+^%~(){}\\[\\]])', '{$1}'
-                                    [System.Windows.Forms.SendKeys]::SendWait($escaped)
-                                }
+                if ($data.action -eq "move") {
+                    [RemoteInput]::Move($nx, $ny)
+                } elseif ($data.action -eq "mousedown") {
+                    $btn = if ($null -ne $data.button) { [int]$data.button } else { 0 }
+                    [RemoteInput]::MouseDown($nx, $ny, $btn)
+                } elseif ($data.action -eq "mouseup") {
+                    $btn = if ($null -ne $data.button) { [int]$data.button } else { 0 }
+                    [RemoteInput]::MouseUp($nx, $ny, $btn)
+                } elseif ($data.action -eq "click") {
+                    if ($data.button -eq 2) { [RemoteInput]::RightClick($nx, $ny) }
+                    else { [RemoteInput]::LeftClick($nx, $ny) }
+                } elseif ($data.action -eq "dblclick") {
+                    [RemoteInput]::DoubleClick($nx, $ny)
+                } elseif ($data.action -eq "scroll") {
+                    [RemoteInput]::Scroll([int](-$data.deltaY))
+                } elseif ($data.action -eq "key") {
+                    $k = [string]$data.key
+                    switch ($k) {
+                        "Enter"      { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") }
+                        "Backspace"  { [System.Windows.Forms.SendKeys]::SendWait("{BACKSPACE}") }
+                        "Tab"        { [System.Windows.Forms.SendKeys]::SendWait("{TAB}") }
+                        "Escape"     { [System.Windows.Forms.SendKeys]::SendWait("{ESC}") }
+                        "Delete"     { [System.Windows.Forms.SendKeys]::SendWait("{DELETE}") }
+                        "ArrowUp"    { [System.Windows.Forms.SendKeys]::SendWait("{UP}") }
+                        "ArrowDown"  { [System.Windows.Forms.SendKeys]::SendWait("{DOWN}") }
+                        "ArrowLeft"  { [System.Windows.Forms.SendKeys]::SendWait("{LEFT}") }
+                        "ArrowRight" { [System.Windows.Forms.SendKeys]::SendWait("{RIGHT}") }
+                        " "          { [System.Windows.Forms.SendKeys]::SendWait(" ") }
+                        default {
+                            if ($k.Length -eq 1) {
+                                $escaped = $k -replace '([+^%~(){}\\[\\]])', '{$1}'
+                                [System.Windows.Forms.SendKeys]::SendWait($escaped)
                             }
                         }
                     }
-                } catch {}
+                }
+            } catch {}
 
-                Send-HttpResponse $stream "200 OK" '{"ok":true}' "application/json"
-                continue
+            Send-HttpResponse $stream "200 OK" '{"ok":true}' "application/json"
+            return
+        }
+
+        Send-HttpResponse $stream "404 Not Found" '{"error":"not_found"}' "application/json"
+    } catch {
+    } finally {
+        try { $client.Close() } catch {}
+    }
+}
+
+try {
+    while ($true) {
+        $handled = $false
+        foreach ($l in $listeners) {
+            if ($l.Pending()) {
+                $cli = $l.AcceptTcpClient()
+                Handle-Client $cli
+                $handled = $true
             }
-
-            Send-HttpResponse $stream "404 Not Found" '{"error":"not_found"}' "application/json"
-        } catch {
-        } finally {
-            try { $client.Close() } catch {}
+        }
+        if (-not $handled) {
+            Start-Sleep -Milliseconds 10
         }
     }
 } finally {
-    try { $listenerV4.Stop() } catch {}
-    if ($listenerV6) { try { $listenerV6.Stop() } catch {} }
+    foreach ($l in $listeners) { try { $l.Stop() } catch {} }
 }
 `;
 
@@ -1159,39 +1545,26 @@ try {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      showToast("Arquivo AtivarControleRemoto.bat baixado! Compatível com Windows e Windows Server.", "success");
+      showToast("Arquivo AtivarControleRemoto.bat baixado! Dê 2 cliques para ativar o controle.", "success");
     };
 
     async function checkLocalBridgeNow(forceBroadcast = false) {
       if (isRestrictedPreview()) return false;
-      const candidates = [activeBridgeBaseUrl, 'http://localhost:8765', 'http://127.0.0.1:8765']
-        .filter((v, i, a) => a.indexOf(v) === i);
-
-      const probe = async (baseUrl) => {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 2200);
-        try {
-          const res = await fetch(`${baseUrl}/ping`, {
-            signal: ctrl.signal,
-            cache: 'no-store',
-            mode: 'cors'
-          });
-          clearTimeout(timer);
-          if (res.ok) return baseUrl;
-          throw new Error('not_ok');
-        } catch (e) {
-          clearTimeout(timer);
-          throw e;
-        }
-      };
-
+      const urls = ['http://localhost:8765', 'http://127.0.0.1:8765'];
       let online = false;
-      try {
-        const winner = await Promise.any(candidates.map(probe));
-        online = true;
-        activeBridgeBaseUrl = winner;
-      } catch (e) {
-        online = false;
+
+      for (const base of urls) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 900);
+          const res = await fetch(`${base}/ping`, { signal: ctrl.signal, cache: 'no-store' });
+          clearTimeout(timer);
+          if (res.ok) {
+            online = true;
+            activeBridgeBaseUrl = base;
+            break;
+          }
+        } catch (e) {}
       }
 
       const changed = online !== isLocalBridgeOnline;
@@ -1203,21 +1576,24 @@ try {
       return online;
     }
 
-    function startLocalBridgeMonitor() {
-      if (isRestrictedPreview()) return;
-      checkLocalBridgeNow(false);
-      if (bridgePollInterval) clearInterval(bridgePollInterval);
-      bridgePollInterval = setInterval(() => checkLocalBridgeNow(false), 2500);
-    }
-
     window.testLocalBridgeManual = async function() {
       const ok = await checkLocalBridgeNow(true);
+      updateBridgeUI();
       if (ok) {
-        showToast("Ativador detectado e ATIVO em " + activeBridgeBaseUrl + "!", "success");
+        showToast("Ativador detectado e pronto! Controle de mouse/teclado ATIVO.", "success");
       } else {
-        showToast("Ativador não detectado na porta 8765. Verifique se a janela preta do AtivarControleRemoto.bat está aberta.", "error");
+        showToast("Ativador não encontrado na porta 8765. Baixe e abra o AtivarControleRemoto.bat.", "error");
       }
     };
+
+    function startLocalBridgeMonitor() {
+      if (isRestrictedPreview()) return;
+      if (bridgePollInterval) clearInterval(bridgePollInterval);
+      checkLocalBridgeNow(false);
+      bridgePollInterval = setInterval(() => {
+        checkLocalBridgeNow(currentRole === 'host');
+      }, 3000);
+    }
 
     function updateBridgeUI() {
       const homeBadge = document.getElementById('homeBridgeBadge');
@@ -1271,8 +1647,7 @@ try {
       try {
         await fetch(`${activeBridgeBaseUrl}/cmd`, {
           method: 'POST',
-          mode: 'cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
           body: JSON.stringify(cmd)
         });
       } catch (e) {}
@@ -1476,6 +1851,7 @@ try {
         if (signalingMode === 'cloud' && !isRestrictedPreview()) {
           clearPeerTimers();
           setCloudStatusUI('connecting', 'Registrando Sala...');
+          if (turnConfig.apiUrl) await refreshDynamicTurnServers();
           if (peer && !peer.destroyed) peer.destroy();
           const hostPeer = new Peer(hostPeerId, { config: getRtcIceConfig(), debug: 0 });
           peer = hostPeer;
@@ -1589,9 +1965,9 @@ try {
     }
 
     // -------------------------------------------------------------
-    // 6. FLUXO DO TÉCNICO (CONEXÃO P2P DIRETA AO CLIENTE)
+    // 6. FLUXO DO TÉCNICO (CONEXÃO P2P DIRETA / TURN AO CLIENTE)
     // -------------------------------------------------------------
-    window.connectAsTech = function() {
+    window.connectAsTech = async function() {
       const rawCode = document.getElementById('inputSessionCode').value.trim().replace(/\D/g, '');
       if (rawCode.length < 6) {
         showToast("Digite um código de 6 dígitos válido.", "error");
@@ -1605,70 +1981,78 @@ try {
       currentRole = 'tech';
       currentRoomCode = rawCode.slice(0, 6);
       const formattedCode = `${currentRoomCode.slice(0,3)}-${currentRoomCode.slice(3,6)}`;
-      addConnLog(`Conectando diretamente à sala ${formattedCode} (P2P Direto)...`, 'info');
+
+      if (turnConfig.apiUrl) {
+        addConnLog("Carregando credenciais da Chave TURN gratuita...", 'info');
+        await refreshDynamicTurnServers();
+      }
+
+      addConnLog(
+        `Conectando à sala ${formattedCode} (${hasTurnConfigured() ? 'P2P + TURN Grátis' : 'P2P Direto'})...`,
+        'info'
+      );
 
       if (signalingMode === 'cloud' && !isRestrictedPreview()) {
         const hostPeerId = `acessoweb-remoto-${currentRoomCode}`;
-
         clearPeerTimers();
         if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
         if (dataRetryTimer) { clearTimeout(dataRetryTimer); dataRetryTimer = null; }
         if (videoRetryTimer) { clearTimeout(videoRetryTimer); videoRetryTimer = null; }
         if (activeDataConn) { try { activeDataConn.close(); } catch (e) {} activeDataConn = null; }
         if (activeMediaCall) { try { activeMediaCall.close(); } catch (e) {} activeMediaCall = null; }
-        if (peer && !peer.destroyed) {
-          try { peer.destroy(); } catch (e) {}
-        }
+        if (peer && !peer.destroyed) { try { peer.destroy(); } catch (e) {} }
 
+        setCloudStatusUI('connecting', 'Conectando Sala...');
         const techPeer = new Peer({ config: getRtcIceConfig(), debug: 0 });
         peer = techPeer;
 
-        techPeerOpenTimer = setTimeout(() => {
-          if (peer === techPeer && !techPeer.open && currentRole === 'tech') {
-            addConnLog("Servidor de sinalização demorou a responder. Tentando novamente...", 'warn');
-            connectAsTech();
-          }
-        }, 8000);
-
         techPeer.on('call', (call) => {
           if (peer !== techPeer) return;
-          addConnLog("Chamada de vídeo recebida do cliente! Aceitando mídia...", 'ok');
-          if (activeMediaCall && activeMediaCall !== call) {
-            try { activeMediaCall.close(); } catch (e) {}
-          }
+          addConnLog("Chamada de vídeo recebida do cliente! Negociando mídia...", 'ok');
           activeMediaCall = call;
           call.answer();
           setupPeerMediaCall(call, true);
         });
 
-        const openDataChannelToHost = () => {
-          if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
-          if (peer !== techPeer || currentRole !== 'tech') return;
-          if (activeDataConn && activeDataConn.open) return;
-          if (activeDataConn) {
-            try { activeDataConn.close(); } catch (e) {}
-          }
-          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
-          addConnLog(`Sinalização OK (ID: ${(techPeer.id || '').slice(0, 8)}). Abrindo canal P2P com ${hostPeerId}...`, 'info');
-          const conn = techPeer.connect(hostPeerId, { reliable: true });
-          activeDataConn = conn;
-          setupPeerDataConnection(conn);
-          scheduleDataChannelRetry(openDataChannelToHost);
-        };
-
-        techPeer.once('open', openDataChannelToHost);
+        techPeer.on('disconnected', () => {
+          if (peer !== techPeer) return;
+          setCloudStatusUI('connecting', 'Reconectando Nuvem...');
+          setTimeout(() => {
+            if (peer === techPeer && !techPeer.destroyed && techPeer.disconnected) {
+              try { techPeer.reconnect(); } catch (e) {}
+            }
+          }, 2000);
+        });
 
         techPeer.on('error', (err) => {
           if (peer !== techPeer) return;
           addConnLog(`Erro PeerJS: ${err.type || err.message}`, 'err');
           if (err.type === 'peer-unavailable') {
-            if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
-            if (dataRetryTimer) { clearTimeout(dataRetryTimer); dataRetryTimer = null; }
-            updateConnStatusUI("Cliente não encontrado", "rose");
             updateDataChannelBadge('offline');
-            showToast("Cliente não encontrado. Confirme se ele clicou em 'Compartilhar Tela Real' e se o código está correto.", "error");
+            showToast("Cliente não encontrado. Confirme se ele clicou em Compartilhar Tela Real.", "error");
           }
         });
+
+        const openDataChannelToHost = () => {
+          if (peer !== techPeer || techPeer.destroyed) return;
+          if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
+          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+          addConnLog(`Sinalização Nuvem OK (ID: ${techPeer.id.slice(0, 8)}). Abrindo canal com ${hostPeerId}...`, 'info');
+          const conn = techPeer.connect(hostPeerId, { reliable: true, serialization: 'json' });
+          activeDataConn = conn;
+          setupPeerDataConnection(conn);
+          scheduleDataChannelRetry(hostPeerId);
+        };
+
+        techPeerOpenTimer = setTimeout(() => {
+          if (peer === techPeer && !techPeer.open && currentRole === 'tech') {
+            addConnLog("Sinalização Nuvem demorou para responder. Reiniciando tentativa...", 'warn');
+            connectAsTech();
+          }
+        }, 9000);
+
+        if (techPeer.open) openDataChannelToHost();
+        else techPeer.once('open', openDataChannelToHost);
       } else {
         setupBroadcastChannel();
         broadcastChannel.postMessage({ type: 'TECH_CONNECT_REQUEST', room: currentRoomCode });
@@ -1678,42 +2062,29 @@ try {
       document.getElementById('techToolbar').classList.remove('hidden');
       document.getElementById('techClickCapture').classList.remove('hidden');
       document.getElementById('quickMacrosContainer').classList.remove('hidden');
-      document.getElementById('videoPlaceholder').classList.remove('hidden');
       setTechTool('pointer');
     };
 
-    window.requestVideoRetry = function() {
-      if (currentRole !== 'tech') return;
-      if (activeDataConn && activeDataConn.open) {
-        addConnLog("Solicitando reenvio de vídeo ao cliente...", 'warn');
-        sendDataMessage({ type: 'request_video' });
-        showToast("Solicitação de vídeo enviada ao cliente.", "info");
-      } else if (currentRoomCode && signalingMode === 'cloud') {
-        addConnLog("Canal ainda não abriu. Reiniciando conexão P2P...", 'warn');
-        connectAsTech();
-      }
-    };
-
-    function scheduleDataChannelRetry(reconnectFn) {
+    function scheduleDataChannelRetry(hostPeerId) {
       if (dataRetryTimer) clearTimeout(dataRetryTimer);
       dataRetryTimer = setTimeout(() => {
-        if (currentRole !== 'tech') return;
-        if (activeDataConn && activeDataConn.open) return;
-        const iceState = activeDataConn && activeDataConn.peerConnection
-          ? activeDataConn.peerConnection.iceConnectionState
-          : null;
-        if (iceState === 'checking' || iceState === 'connected' || iceState === 'completed') {
-          scheduleDataChannelRetry(reconnectFn);
-          return;
-        }
-        if (dataRetryCount < 2) {
+        if (currentRole !== 'tech' || isDataChannelReady()) return;
+        if (dataRetryCount < 2 && peer && !peer.destroyed && peer.open) {
           dataRetryCount++;
-          updateDataChannelBadge('reconnecting');
-          addConnLog(`Canal P2P sem resposta (tentativa ${dataRetryCount}/2). Tentando novamente...`, 'warn');
-          reconnectFn();
-        } else {
+          addConnLog(`Canal de dados sem resposta (tentativa ${dataRetryCount}/2). Tentando novamente...`, 'warn');
+          if (activeDataConn) { try { activeDataConn.close(); } catch (e) {} activeDataConn = null; }
+          const conn = peer.connect(hostPeerId, { reliable: true, serialization: 'json' });
+          activeDataConn = conn;
+          setupPeerDataConnection(conn);
+          scheduleDataChannelRetry(hostPeerId);
+        } else if (!isDataChannelReady()) {
           updateDataChannelBadge('offline');
-          addConnLog("Não foi possível fechar o canal P2P direto. Verifique se a rede do técnico ou cliente não bloqueia UDP.", 'err');
+          addConnLog(
+            hasTurnConfigured()
+              ? "Não foi possível fechar o canal mesmo com TURN. Clique em 'Chave TURN' → 'Testar Chave' para validar."
+              : "Não foi possível fechar o canal P2P direto (NAT Simétrico/pfSense). Cole sua Chave TURN gratuita no botão 'Chave TURN (Grátis)'.",
+            'err'
+          );
         }
       }, 12000);
     }
@@ -1724,54 +2095,43 @@ try {
         if (currentRole !== 'tech') return;
         const v = document.getElementById('remoteVideo');
         if (v && v.srcObject && v.videoWidth > 16) return;
-        const mediaIce = activeMediaCall && activeMediaCall.peerConnection
-          ? activeMediaCall.peerConnection.iceConnectionState
-          : null;
-        if (mediaIce === 'checking') {
-          scheduleAutoVideoRetry();
-          return;
-        }
         if (videoRetryCount < 3 && isDataChannelReady()) {
           videoRetryCount++;
-          addConnLog(`Vídeo ainda não chegou (tentativa ${videoRetryCount}/3) — solicitando reenvio...`, 'warn');
+          addConnLog(`Aguardando imagem do vídeo... solicitando reenvio (${videoRetryCount}/3).`, 'warn');
           sendDataMessage({ type: 'request_video' });
           scheduleAutoVideoRetry();
         }
       }, 5000);
     }
 
-    function updateDataChannelBadge(state) {
-      const badge = document.getElementById('dataChannelBadge');
-      if (!badge) return;
-      if (state === true || state === 'open') {
-        badge.innerText = 'Canal P2P Ativo';
-        badge.className = 'text-[10px] text-emerald-400 font-semibold';
-      } else if (state === 'connecting') {
-        badge.innerText = 'Conectando canal...';
-        badge.className = 'text-[10px] text-sky-400 font-semibold';
-      } else if (state === 'offline') {
-        badge.innerText = 'Canal desconectado';
-        badge.className = 'text-[10px] text-rose-400 font-semibold';
-      } else {
-        badge.innerText = 'Reconectando canal...';
-        badge.className = 'text-[10px] text-amber-400 font-semibold';
+    window.requestVideoRetry = function() {
+      if (currentRole !== 'tech') return;
+      if (isDataChannelReady()) {
+        videoRetryCount = 0;
+        addConnLog("Solicitando reenvio de vídeo ao cliente...", 'warn');
+        sendDataMessage({ type: 'request_video' });
+        scheduleAutoVideoRetry();
+        showToast("Solicitação de vídeo enviada ao cliente.", "info");
+      } else if (currentRoomCode) {
+        addConnLog("Canal P2P fechado. Reconectando sessão completa...", 'warn');
+        connectAsTech();
       }
-    }
+    };
 
     function monitorPeerConnectionIce(pc, labelPrefix) {
-      if (!pc || pc._ottimizeIceMonitored) return;
-      pc._ottimizeIceMonitored = true;
-
-      const candCount = { host: 0, srflx: 0 };
+      if (!pc || pc._ottimizeIceBound) return;
+      pc._ottimizeIceBound = true;
+      const candCount = { host: 0, srflx: 0, relay: 0 };
       pc.addEventListener('icecandidate', (e) => {
         if (e.candidate && e.candidate.candidate) {
           const c = e.candidate.candidate;
           if (c.includes(' typ host')) candCount.host++;
           if (c.includes(' typ srflx')) candCount.srflx++;
+          if (c.includes(' typ relay')) candCount.relay++;
         } else {
           addConnLog(
-            `${labelPrefix} → Candidatos P2P coletados (local: ${candCount.host}, público: ${candCount.srflx})`,
-            candCount.srflx > 0 ? 'ok' : 'info'
+            `${labelPrefix} → Candidatos coletados (local: ${candCount.host}, público: ${candCount.srflx}, relay: ${candCount.relay})`,
+            (candCount.relay > 0 || candCount.srflx > 0) ? 'ok' : 'info'
           );
         }
       });
@@ -1786,14 +2146,19 @@ try {
         const state = pc.iceConnectionState;
         addConnLog(`${labelPrefix} → ICE: ${state}`, state === 'failed' ? 'err' : (state === 'connected' || state === 'completed' ? 'ok' : 'info'));
         if (state === 'checking') {
-          updateConnStatusUI("Estabelecendo P2P Direto...", "amber");
+          updateConnStatusUI("Negociando conexão...", "amber");
         } else if (state === 'connected' || state === 'completed') {
-          addConnLog(`${labelPrefix} estabelecido via P2P Direto!`, 'ok');
-          updateConnStatusUI(`${labelPrefix} (P2P Direto)`, "emerald");
+          addConnLog(`${labelPrefix} estabelecido com sucesso!`, 'ok');
+          updateConnStatusUI(`${labelPrefix} (Conectado)`, "emerald");
         } else if (state === 'failed') {
-          updateConnStatusUI("Falha na conexão P2P", "rose");
-          addConnLog("Conexão P2P direta falhou. Verifique se o roteador/firewall da sua rede (ex: pfSense) libera NAT Outbound com Static Port (UDP).", 'err');
-          showToast("Conexão P2P falhou. Clique em 'Reconectar Agora' ou verifique a rede.", "error");
+          updateConnStatusUI("Falha na conexão", "rose");
+          addConnLog(
+            hasTurnConfigured()
+              ? "Conexão ICE falhou. Verifique sua Chave TURN em 'Chave TURN (Grátis)'."
+              : "Conexão P2P direta falhou. Configure sua Chave TURN gratuita (Metered.ca) ou libere Static Port (UDP) no pfSense.",
+            'err'
+          );
+          showToast("Conexão falhou. Clique em 'Chave TURN (Grátis)' ou 'Reconectar Agora'.", "error");
         }
       });
     }
