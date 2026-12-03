@@ -173,6 +173,12 @@
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
           <span class="hidden sm:inline">Modos de Conexão</span>
         </button>
+
+        <!-- Botão Sair do Modo Técnico -->
+        <button onclick="logoutTech()" title="Encerrar sessão do técnico" class="tech-only-ui hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600/15 hover:bg-rose-600/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Sair</span>
+        </button>
       </div>
     </div>
   </header>
@@ -205,7 +211,7 @@
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-semibold border border-emerald-500/20">
                 <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Portal do Cliente
               </span>
-              <span id="hostModeLabel" class="text-[11px] text-slate-500 font-medium">Conexão: P2P Direto</span>
+              <span id="hostModeLabel" class="text-[11px] text-slate-500 font-medium">Conexão: Ottimize</span>
             </div>
 
             <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">Receber Suporte Remoto</h2>
@@ -268,12 +274,95 @@
         <!-- Aviso de Segurança para o Cliente -->
         <div class="rounded-xl bg-slate-900/50 border border-slate-800/80 p-3.5 flex items-center justify-center gap-2 text-xs text-slate-400">
           <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-          <span>Conexão direta criptografada ponta a ponta. Você pode encerrar o acesso a qualquer momento.</span>
+          <span>2026 Ottimize Soluções em Tecnologia. Todos os direitos reservados.</span>
         </div>
       </div>
 
       <!-- ==================== ÁREA EXCLUSIVA DO TÉCNICO ==================== -->
       <div id="techPortalView" class="hidden max-w-3xl mx-auto space-y-5">
+
+        <!-- TELA DE LOGIN DO TÉCNICO (BLOQUEIO DE ACESSO) -->
+        <div id="techLoginGate" class="max-w-md mx-auto">
+          <div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-6 sm:p-7 shadow-2xl">
+            <div class="flex flex-col items-center text-center mb-6">
+              <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center mb-3">
+                <i data-lucide="lock" class="w-7 h-7 text-sky-400"></i>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-[11px] font-semibold border border-sky-500/20 mb-2">
+                Acesso Restrito
+              </span>
+              <h2 class="text-xl font-bold text-white">Login do Técnico</h2>
+              <p class="text-xs text-slate-400 mt-1">
+                Informe suas credenciais autorizadas da Ottimize para acessar o painel técnico.
+              </p>
+            </div>
+
+            <form onsubmit="handleTechLoginSubmit(event)" class="space-y-4">
+              <div>
+                <label for="techLoginUser" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Usuário
+                </label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 pointer-events-none">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    id="techLoginUser"
+                    type="text"
+                    required
+                    autocomplete="username"
+                    placeholder="Digite seu usuário"
+                    class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 text-sm text-white placeholder-slate-500 outline-none transition"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="techLoginPass" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Senha
+                </label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 pointer-events-none">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    id="techLoginPass"
+                    type="password"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Digite sua senha"
+                    class="w-full pl-10 pr-11 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 text-sm text-white placeholder-slate-500 outline-none transition"
+                  />
+                  <button
+                    type="button"
+                    onclick="toggleTechPasswordVisibility()"
+                    title="Mostrar ou ocultar senha"
+                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-200 transition"
+                  >
+                    <i id="techPassEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
+                <input id="techLoginRemember" type="checkbox" class="w-4 h-4 accent-sky-500 rounded" />
+                <span>Manter conectado neste navegador</span>
+              </label>
+
+              <div id="techLoginError" class="hidden p-3 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-xs font-medium text-center">
+                Usuário ou senha inválidos.
+              </div>
+
+              <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-sky-600/25 transition flex items-center justify-center gap-2">
+                <i data-lucide="log-in" class="w-4 h-4"></i>
+                Entrar no Modo Técnico
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- CONTEÚDO DO PAINEL TÉCNICO (LIBERADO APÓS LOGIN) -->
+        <div id="techConsoleContent" class="hidden space-y-5">
 
         <!-- Banner de Ferramentas do Técnico -->
         <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -282,7 +371,7 @@
               <i data-lucide="zap" class="w-5 h-5"></i>
             </div>
             <div>
-              <h2 class="text-sm font-semibold text-white">Painel do Técnico — Conexão P2P Direta</h2>
+              <h2 class="text-sm font-semibold text-white">Painel do Técnico — Conexão Ottimize</h2>
               <p class="text-xs text-slate-400 mt-0.5">Envie o link exclusivo do cliente ou alterne para teste local em 2 abas.</p>
             </div>
           </div>
@@ -303,7 +392,7 @@
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 text-xs font-semibold border border-sky-500/20">
                 <i data-lucide="headset" class="w-3.5 h-3.5"></i> Console do Técnico
               </span>
-              <span id="techModeLabel" class="text-[11px] text-slate-500 font-medium">Conexão: P2P Direto</span>
+              <span id="techModeLabel" class="text-[11px] text-slate-500 font-medium">Conexão: Ottimize</span>
             </div>
 
             <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">Acessar Computador do Cliente</h2>
@@ -359,6 +448,7 @@
             Copiar Link Técnico
           </button>
         </div>
+        </div><!-- /#techConsoleContent -->
       </div>
     </section>
 
@@ -718,10 +808,120 @@
   <!-- ==================== SCRIPT PRINCIPAL ==================== -->
   <script>
     // -------------------------------------------------------------
-    // 0. SEPARAÇÃO DE PORTAIS (CLIENTE vs TÉCNICO)
+    // 0. AUTENTICAÇÃO DO TÉCNICO E SEPARAÇÃO DE PORTAIS
     // -------------------------------------------------------------
+    // Credenciais autorizadas para o Modo Técnico (edite ou adicione técnicos abaixo)
+    const TECH_AUTH_USERS = [
+      { user: 'ottimize', pass: '#J6t2hquasar', name: 'Técnico Ottimize' }
+    ];
+    const TECH_AUTH_SESSION_KEY = 'ottimize_tech_auth_session_v1';
+
+    let loggedTechUser = null;
     let activePortal = 'cliente'; // 'cliente' | 'tecnico'
     let isPortalLockedByUrl = false;
+
+    function isTechAuthenticated() {
+      return !!loggedTechUser;
+    }
+
+    function restoreTechSession() {
+      try {
+        const raw = sessionStorage.getItem(TECH_AUTH_SESSION_KEY) || localStorage.getItem(TECH_AUTH_SESSION_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.user) {
+          const valid = TECH_AUTH_USERS.find(u => u.user.toLowerCase() === String(parsed.user).toLowerCase());
+          if (valid) loggedTechUser = { user: valid.user, name: valid.name };
+        }
+      } catch (e) {}
+    }
+
+    function updateTechAuthUI() {
+      const isTech = activePortal === 'tecnico';
+      const authed = isTechAuthenticated();
+      const loginGate = document.getElementById('techLoginGate');
+      const consoleContent = document.getElementById('techConsoleContent');
+      const headerBadge = document.getElementById('headerPortalBadge');
+
+      if (loginGate) loginGate.classList.toggle('hidden', authed);
+      if (consoleContent) consoleContent.classList.toggle('hidden', !authed);
+
+      // Só exibe botões técnicos no cabeçalho quando estiver no modo técnico E autenticado
+      document.querySelectorAll('.tech-only-ui').forEach(el => el.classList.toggle('hidden', !(isTech && authed)));
+
+      if (headerBadge && isTech) {
+        headerBadge.innerText = authed ? (loggedTechUser.name || 'Técnico') : 'Técnico (Bloqueado)';
+      }
+    }
+
+    window.toggleTechPasswordVisibility = function() {
+      const passInput = document.getElementById('techLoginPass');
+      const icon = document.getElementById('techPassEyeIcon');
+      if (!passInput) return;
+      const showing = passInput.type === 'text';
+      passInput.type = showing ? 'password' : 'text';
+      if (icon) {
+        icon.setAttribute('data-lucide', showing ? 'eye' : 'eye-off');
+        if (window.lucide) lucide.createIcons();
+      }
+    };
+
+    window.handleTechLoginSubmit = function(e) {
+      e.preventDefault();
+      const userInput = document.getElementById('techLoginUser');
+      const passInput = document.getElementById('techLoginPass');
+      const rememberChk = document.getElementById('techLoginRemember');
+      const errBox = document.getElementById('techLoginError');
+
+      const uVal = (userInput ? userInput.value : '').trim();
+      const pVal = passInput ? passInput.value : '';
+
+      const match = TECH_AUTH_USERS.find(
+        acc => acc.user.toLowerCase() === uVal.toLowerCase() && acc.pass === pVal
+      );
+
+      if (!match) {
+        if (errBox) {
+          errBox.innerText = 'Usuário ou senha inválidos. Verifique e tente novamente.';
+          errBox.classList.remove('hidden');
+        }
+        if (passInput) {
+          passInput.value = '';
+          passInput.focus();
+        }
+        return;
+      }
+
+      if (errBox) errBox.classList.add('hidden');
+      loggedTechUser = { user: match.user, name: match.name };
+
+      try {
+        const payload = JSON.stringify(loggedTechUser);
+        sessionStorage.setItem(TECH_AUTH_SESSION_KEY, payload);
+        if (rememberChk && rememberChk.checked) {
+          localStorage.setItem(TECH_AUTH_SESSION_KEY, payload);
+        } else {
+          localStorage.removeItem(TECH_AUTH_SESSION_KEY);
+        }
+      } catch (err) {}
+
+      if (passInput) passInput.value = '';
+      updateTechAuthUI();
+      showToast(`Bem-vindo, ${match.name}! Acesso técnico liberado.`, 'success');
+    };
+
+    window.logoutTech = function() {
+      if (currentRole === 'tech') {
+        disconnectSession(true);
+      }
+      loggedTechUser = null;
+      try {
+        sessionStorage.removeItem(TECH_AUTH_SESSION_KEY);
+        localStorage.removeItem(TECH_AUTH_SESSION_KEY);
+      } catch (e) {}
+      updateTechAuthUI();
+      showToast('Sessão técnica encerrada.', 'info');
+    };
 
     function detectInitialPortalFromUrl() {
       try {
@@ -766,12 +966,12 @@
         }
       }
 
-      document.querySelectorAll('.tech-only-ui').forEach(el => el.classList.toggle('hidden', !isTech));
+      document.querySelectorAll('.tech-only-ui').forEach(el => el.classList.toggle('hidden', !(isTech && isTechAuthenticated())));
       document.querySelectorAll('.client-only-ui').forEach(el => el.classList.toggle('hidden', isTech));
 
       if (headerBadge) {
         if (isTech) {
-          headerBadge.innerText = "Técnico";
+          headerBadge.innerText = isTechAuthenticated() ? (loggedTechUser.name || 'Técnico') : 'Técnico (Bloqueado)';
           headerBadge.className = "hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30";
         } else {
           headerBadge.innerText = "Cliente";
@@ -788,6 +988,8 @@
       document.title = isTech
         ? "Área do Técnico — Acesso Remoto Ottimize"
         : "Área do Cliente — Acesso Remoto Ottimize";
+
+      if (isTech) updateTechAuthUI();
     };
 
     window.copyPortalLink = function(targetMode) {
@@ -1226,6 +1428,7 @@
     window.addEventListener('DOMContentLoaded', async () => {
       if (window.lucide) lucide.createIcons();
       loadTurnConfig();
+      restoreTechSession();
       setActivePortal(detectInitialPortalFromUrl());
       regenerateClientCode();
       setupTechInteractionHandlers();
@@ -1684,7 +1887,7 @@ try {
       if (ok) {
         showToast("Ativador detectado e pronto! Controle de mouse/teclado ATIVO.", "success");
       } else {
-        showToast("Ativador não encontrado na porta 8765. Baixe e abra o AtivarControleRemoto.bat.", "error");
+        showToast("Ativador não encontrado. Baixe e abra o AtivarControleRemoto.bat.", "error");
       }
     };
 
@@ -1788,7 +1991,7 @@ try {
       if (!dot || !txt) return;
       if (state === 'online') {
         dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
-        txt.innerText = customText || "Nuvem WebRTC: Online";
+        txt.innerText = customText || "Nuvem Ottimize: Online";
       } else if (state === 'connecting') {
         dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
         txt.innerText = customText || "Conectando Nuvem...";
@@ -1832,7 +2035,7 @@ try {
           if (peer !== currentPeer) return;
           clearPeerTimers();
           peerRetryCount = 0;
-          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+          setCloudStatusUI('online', 'Nuvem Ottimize: Online');
         });
 
         currentPeer.on('connection', (conn) => {
@@ -1922,11 +2125,11 @@ try {
         if (!silent) showToast("Modo Local ativado! Abra este arquivo em 2 abas para conectar.", "info");
         setupBroadcastChannel();
       } else {
-        if (techLabel) techLabel.innerText = "Conexão: P2P Direto";
-        if (hostLabel) hostLabel.innerText = "Conexão: P2P Direto";
+        if (techLabel) techLabel.innerText = "Conexão: Ottimize";
+        if (hostLabel) hostLabel.innerText = "Conexão: Ottimize";
         peerRetryCount = 0;
         if (peer && !peer.destroyed && peer.open && !peer.disconnected) {
-          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+          setCloudStatusUI('online', 'Nuvem Ottimize: Online');
         } else if (peer && !peer.destroyed && peer.disconnected) {
           setCloudStatusUI('connecting', 'Reconectando Nuvem...');
           try { peer.reconnect(); } catch (e) { initPeerCloud(); }
@@ -1960,7 +2163,7 @@ try {
 
           hostPeer.on('open', () => {
             if (peer !== hostPeer) return;
-            setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+            setCloudStatusUI('online', 'Nuvem Ottimize: Online');
             addConnLog(`Sala ${generatedClientCode} pronta para conexão P2P direta.`, 'ok');
             showToast(`Sala ${generatedClientCode} pronta! Aguardando técnico...`, "success");
           });
@@ -2070,6 +2273,12 @@ try {
     // 6. FLUXO DO TÉCNICO (CONEXÃO P2P DIRETA / TURN AO CLIENTE)
     // -------------------------------------------------------------
     window.connectAsTech = async function() {
+      if (!isTechAuthenticated()) {
+        showToast("Faça login no Modo Técnico para conectar a um cliente.", "error");
+        setActivePortal('tecnico');
+        return;
+      }
+
       const rawCode = document.getElementById('inputSessionCode').value.trim().replace(/\D/g, '');
       if (rawCode.length < 6) {
         showToast("Digite um código de 6 dígitos válido.", "error");
@@ -2138,7 +2347,7 @@ try {
         const openDataChannelToHost = () => {
           if (peer !== techPeer || techPeer.destroyed) return;
           if (techPeerOpenTimer) { clearTimeout(techPeerOpenTimer); techPeerOpenTimer = null; }
-          setCloudStatusUI('online', 'Nuvem WebRTC: Online');
+          setCloudStatusUI('online', 'Nuvem Ottimize: Online');
           addConnLog(`Sinalização Nuvem OK (ID: ${techPeer.id.slice(0, 8)}). Abrindo canal com ${hostPeerId}...`, 'info');
           const conn = techPeer.connect(hostPeerId, { reliable: true, serialization: 'json' });
           activeDataConn = conn;
