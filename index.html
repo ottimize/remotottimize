@@ -544,8 +544,8 @@
             <i data-lucide="minimize-2" class="w-3.5 h-3.5 text-rose-400"></i> Sair da Tela Cheia
           </button>
 
-          <!-- Canvas de Desenho Livre -->
-          <canvas id="drawCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+          <!-- Canvas de Desenho Livre (acima do overlay do cliente para ficar visível nos dois lados) -->
+          <canvas id="drawCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-[35]"></canvas>
 
           <!-- Camada de Interação do Técnico (Ponteiro / Controle / Desenho) -->
           <div id="techClickCapture" tabindex="0" class="hidden absolute inset-0 z-30 cursor-crosshair outline-none"></div>
@@ -554,7 +554,7 @@
           <div id="pingLayer" class="absolute inset-0 pointer-events-none z-40 overflow-hidden"></div>
 
           <!-- Overlay do Cliente (Host) -->
-          <div id="hostPreviewOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 z-15 p-6 text-center">
+          <div id="hostPreviewOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 z-[15] p-6 text-center">
             <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-4">
               <i data-lucide="radio" class="w-8 h-8 text-emerald-400 animate-pulse"></i>
             </div>
@@ -572,10 +572,23 @@
               </div>
               <p id="hostPointerText" class="text-sm sm:text-base font-extrabold text-white text-left">Clique Aqui</p>
             </div>
+            <!-- Aviso em tempo real de Desenho do Técnico -->
+            <div id="hostDrawBanner" class="hidden mt-3 p-3 rounded-xl bg-amber-950/75 border border-amber-400/45 max-w-md w-full shadow-lg flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2 text-left">
+                <i data-lucide="pen-tool" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                <div>
+                  <p class="text-xs font-bold text-amber-200">O técnico desenhou na tela</p>
+                  <p id="hostDrawSubtext" class="text-[11px] text-amber-200/75">Os traços ficam visíveis na sua tela.</p>
+                </div>
+              </div>
+              <button onclick="clearRemoteDrawings(true)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-semibold transition flex items-center gap-1">
+                <i data-lucide="eraser" class="w-3 h-3"></i> Limpar
+              </button>
+            </div>
             <div class="mt-4 p-3.5 rounded-xl bg-slate-900 border border-slate-800 max-w-md w-full flex flex-col sm:flex-row items-center justify-between gap-3">
               <div class="text-left">
                 <span id="hostBridgeStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Aguardando Ativador</span>
-                <p id="hostBridgeDesc" class="text-[11px] text-slate-400 mt-1">Se o técnico precisar mexer no mouse/teclado, baixe e execute o Ativador Rápido.</p>
+                <p id="hostBridgeDesc" class="text-[11px] text-slate-400 mt-1">Se o técnico precisar mexer no mouse/teclado ou desenhar sobre o Windows, abra o Ativador Rápido.</p>
               </div>
               <div class="shrink-0 flex items-center gap-2">
                 <button onclick="testLocalBridgeManual()" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1">
@@ -674,13 +687,13 @@
       </div>
 
       <p class="text-xs text-slate-300 leading-relaxed mb-4">
-        Navegadores bloqueiam o controle do mouse do Windows por segurança. Para evitar que o cliente precise instalar Python ou qualquer programa, criamos um <strong>Ativador Rápido de 1 Clique</strong> que usa apenas recursos nativos do próprio Windows 10/11 e Windows Server.
+        Navegadores bloqueiam o controle do mouse do Windows por segurança. Para evitar que o cliente precise instalar Python ou qualquer programa, criamos um <strong>Ativador Rápido de 1 Clique</strong> que usa apenas recursos nativos do próprio Windows 10/11 e Windows Server — e também exibe o <strong>Ponteiro Guia</strong> e o <strong>Desenho</strong> diretamente sobre a tela do Windows.
       </p>
 
       <div class="space-y-2.5 mb-5">
         <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800">
           <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center shrink-0">1</span>
-          <p class="text-xs text-slate-300">O cliente clica no botão abaixo para baixar <strong>AtivarControleRemoto.bat</strong> (apenas ~4 KB).</p>
+          <p class="text-xs text-slate-300">O cliente clica no botão abaixo para baixar <strong>AtivarControleRemoto.bat</strong> (apenas ~6 KB).</p>
         </div>
         <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800">
           <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center shrink-0">2</span>
@@ -688,7 +701,7 @@
         </div>
         <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800">
           <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center shrink-0">3</span>
-          <p class="text-xs text-slate-300">Pronto! O site detecta automaticamente e o técnico já pode clicar, rolar e digitar. Ao fechar a janela, o controle é cortado imediatamente.</p>
+          <p class="text-xs text-slate-300">Pronto! O site detecta automaticamente e o técnico já pode clicar, rolar, digitar, apontar e desenhar direto sobre a tela. Ao fechar a janela, o controle é cortado imediatamente.</p>
         </div>
       </div>
 
@@ -1249,7 +1262,6 @@
         return;
       }
 
-      // Teste real de loopback forçando Relay entre 2 RTCPeerConnections
       let pc1 = null;
       let pc2 = null;
       let relayCount = 0;
@@ -1349,8 +1361,9 @@
     let isDrawing = false;
     let lastDrawPt = null;
     let lastMoveSentAt = 0;
-
-    // Ponte Local de Controle Real (Windows .bat na porta 8765)
+    let drawSegmentsHistory = [];
+    let pendingBridgeDrawSegments = [];
+    let bridgeDrawFlushTimer = null;
     let isLocalBridgeOnline = false;
     let isRemoteBridgeOnline = false;
     let bridgePollInterval = null;
@@ -1495,7 +1508,7 @@ title Acesso Remoto - Ottimize Tecnologia (Ativador de Controle)
 color 0A
 echo ============================================================
 echo   Acesso Remoto - Ottimize Tecnologia
-echo   Ativando controle de mouse e teclado (Windows / Server)...
+echo   Ativando controle de mouse, teclado, ponteiro e desenho...
 echo ============================================================
 echo.
 set "PSFILE=%TEMP%\\otm_ctrl_%RANDOM%.ps1"
@@ -1518,6 +1531,7 @@ try {
     Add-Type -AssemblyName System.Drawing
     Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @"
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
@@ -1618,14 +1632,12 @@ public class PointerOverlayForm : Form {
         Graphics g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
-        // Anel azul guia no ponto exato do clique
         using (Pen outerPen = new Pen(Color.FromArgb(255, 56, 189, 248), 5f))
         using (Pen innerPen = new Pen(Color.White, 2f)) {
             g.DrawEllipse(outerPen, 142, 62, 56, 56);
             g.DrawEllipse(innerPen, 154, 74, 32, 32);
         }
 
-        // Etiqueta com a informacao do tecnico acima do anel
         using (Font f = new Font("Segoe UI", 11f, FontStyle.Bold)) {
             SizeF textSize = g.MeasureString(this.labelText, f);
             int padX = 14, padY = 6;
@@ -1658,6 +1670,134 @@ public class PointerOverlayForm : Form {
         t.Start();
     }
 }
+
+public class DrawOverlayForm : Form {
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+    private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOACTIVATE = 0x0010;
+    private const uint SWP_SHOWWINDOW = 0x0040;
+
+    private static DrawOverlayForm instance;
+    private static readonly object syncRoot = new object();
+    private static readonly List<PointF[]> segments = new List<PointF[]>();
+
+    protected override bool ShowWithoutActivation {
+        get { return true; }
+    }
+
+    protected override CreateParams CreateParams {
+        get {
+            CreateParams cp = base.CreateParams;
+            cp.ExStyle |= 0x08000000 | 0x00000020 | 0x00000080 | 0x00080000; // NOACTIVATE | TRANSPARENT | TOOLWINDOW | LAYERED
+            return cp;
+        }
+    }
+
+    public DrawOverlayForm() {
+        Rectangle bounds = Screen.PrimaryScreen.Bounds;
+        this.FormBorderStyle = FormBorderStyle.None;
+        this.ShowInTaskbar = false;
+        this.TopMost = true;
+        this.StartPosition = FormStartPosition.Manual;
+        this.Bounds = bounds;
+        this.BackColor = Color.Magenta;
+        this.TransparencyKey = Color.Magenta;
+        this.DoubleBuffered = true;
+    }
+
+    protected override void OnPaint(PaintEventArgs e) {
+        base.OnPaint(e);
+        Graphics g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        int w = this.ClientSize.Width;
+        int h = this.ClientSize.Height;
+        using (Pen pen = new Pen(Color.FromArgb(255, 245, 158, 11), 5f)) {
+            pen.StartCap = LineCap.Round;
+            pen.EndCap = LineCap.Round;
+            lock (syncRoot) {
+                foreach (PointF[] seg in segments) {
+                    g.DrawLine(pen, seg[0].X * w, seg[0].Y * h, seg[1].X * w, seg[1].Y * h);
+                }
+            }
+        }
+    }
+
+    private static void EnsureStarted() {
+        if (instance != null && !instance.IsDisposed && instance.IsHandleCreated) return;
+        AutoResetEvent ready = new AutoResetEvent(false);
+        Thread t = new Thread(() => {
+            try {
+                DrawOverlayForm form = new DrawOverlayForm();
+                form.Shown += (s, e) => {
+                    SetWindowPos(form.Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                    ready.Set();
+                };
+                instance = form;
+                Application.Run(form);
+            } catch {
+                ready.Set();
+            }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.IsBackground = true;
+        t.Start();
+        ready.WaitOne(2000);
+    }
+
+    private static void RefreshOverlay() {
+        if (instance != null && !instance.IsDisposed && instance.IsHandleCreated) {
+            try {
+                instance.BeginInvoke((Action)(() => {
+                    if (!instance.Visible) instance.Show();
+                    SetWindowPos(instance.Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                    instance.Invalidate();
+                }));
+            } catch {}
+        }
+    }
+
+    public static void AddSegment(double x1, double y1, double x2, double y2) {
+        EnsureStarted();
+        lock (syncRoot) {
+            segments.Add(new PointF[] {
+                new PointF((float)Math.Max(0.0, Math.Min(1.0, x1)), (float)Math.Max(0.0, Math.Min(1.0, y1))),
+                new PointF((float)Math.Max(0.0, Math.Min(1.0, x2)), (float)Math.Max(0.0, Math.Min(1.0, y2)))
+            });
+        }
+        RefreshOverlay();
+    }
+
+    public static void AddSegmentsBatch(double[] coords) {
+        if (coords == null || coords.Length < 4) return;
+        EnsureStarted();
+        lock (syncRoot) {
+            for (int i = 0; i + 3 < coords.Length; i += 4) {
+                segments.Add(new PointF[] {
+                    new PointF((float)Math.Max(0.0, Math.Min(1.0, coords[i])), (float)Math.Max(0.0, Math.Min(1.0, coords[i + 1]))),
+                    new PointF((float)Math.Max(0.0, Math.Min(1.0, coords[i + 2])), (float)Math.Max(0.0, Math.Min(1.0, coords[i + 3])))
+                });
+            }
+        }
+        RefreshOverlay();
+    }
+
+    public static void ClearAll() {
+        lock (syncRoot) {
+            segments.Clear();
+        }
+        if (instance != null && !instance.IsDisposed && instance.IsHandleCreated) {
+            try {
+                instance.BeginInvoke((Action)(() => {
+                    instance.Invalidate();
+                    instance.Hide();
+                }));
+            } catch {}
+        }
+    }
+}
 "@
 } catch {
     Write-Host "[ERRO] Falha ao carregar controles graficos do Windows: $_" -ForegroundColor Red
@@ -1680,7 +1820,7 @@ try {
     $listeners += $l6
 } catch {}
 
-Write-Host "[OK] Controle Remoto ATIVO na porta $port (IPv4 + IPv6 localhost)!" -ForegroundColor Green
+Write-Host "[OK] Controle Remoto ATIVO na porta $port (Mouse, Teclado, Ponteiro e Desenho)!" -ForegroundColor Green
 Write-Host "Pode minimizar esta janela. Para encerrar o controle, basta fecha-la." -ForegroundColor Cyan
 
 $crlf = ([char]13) + ([char]10)
@@ -1786,6 +1926,25 @@ function Handle-Client($client) {
                 } elseif ($data.action -eq "pointer") {
                     $lbl = if ($null -ne $data.label -and "$($data.label)".Trim() -ne "") { [string]$data.label } else { "Clique Aqui" }
                     [PointerOverlayForm]::ShowAt($nx, $ny, $lbl)
+                } elseif ($data.action -eq "draw") {
+                    $x1 = if ($null -ne $data.x1) { [double]$data.x1 } else { 0.0 }
+                    $y1 = if ($null -ne $data.y1) { [double]$data.y1 } else { 0.0 }
+                    $x2 = if ($null -ne $data.x2) { [double]$data.x2 } else { 0.0 }
+                    $y2 = if ($null -ne $data.y2) { [double]$data.y2 } else { 0.0 }
+                    [DrawOverlayForm]::AddSegment($x1, $y1, $x2, $y2)
+                } elseif ($data.action -eq "draw_batch" -and $null -ne $data.segments) {
+                    $flat = New-Object System.Collections.Generic.List[double]
+                    foreach ($seg in $data.segments) {
+                        $flat.Add([double]$seg.x1)
+                        $flat.Add([double]$seg.y1)
+                        $flat.Add([double]$seg.x2)
+                        $flat.Add([double]$seg.y2)
+                    }
+                    if ($flat.Count -ge 4) {
+                        [DrawOverlayForm]::AddSegmentsBatch($flat.ToArray())
+                    }
+                } elseif ($data.action -eq "clear_draw") {
+                    [DrawOverlayForm]::ClearAll()
                 } elseif ($data.action -eq "key") {
                     $k = [string]$data.key
                     switch ($k) {
@@ -1835,6 +1994,7 @@ try {
         }
     }
 } finally {
+    try { [DrawOverlayForm]::ClearAll() } catch {}
     foreach ($l in $listeners) { try { $l.Stop() } catch {} }
 }
 `;
@@ -1850,7 +2010,7 @@ try {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      showToast("Arquivo AtivarControleRemoto.bat baixado! Dê 2 cliques para ativar o controle.", "success");
+      showToast("Arquivo AtivarControleRemoto.bat baixado! Dê 2 cliques para ativar o controle e os desenhos na tela.", "success");
     };
 
     async function checkLocalBridgeNow(forceBroadcast = false) {
@@ -1885,9 +2045,9 @@ try {
       const ok = await checkLocalBridgeNow(true);
       updateBridgeUI();
       if (ok) {
-        showToast("Ativador detectado e pronto! Controle de mouse/teclado ATIVO.", "success");
+        showToast("Ativador detectado e pronto! Controle, Ponteiro e Desenho no Windows ATIVOS.", "success");
       } else {
-        showToast("Ativador não encontrado. Baixe e abra o AtivarControleRemoto.bat.", "error");
+        showToast("Ativador não encontrado na porta 8765. Baixe e abra o AtivarControleRemoto.bat.", "error");
       }
     };
 
@@ -1917,7 +2077,7 @@ try {
           hostPill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
         }
         if (hostDesc) {
-          hostDesc.innerText = "Ativador detectado! O técnico já pode mover o mouse e digitar no seu computador.";
+          hostDesc.innerText = "Ativador detectado! O técnico pode controlar o mouse/teclado e desenhar sobre a sua tela.";
         }
       } else {
         if (homeBadge) {
@@ -1929,7 +2089,7 @@ try {
           hostPill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30";
         }
         if (hostDesc) {
-          hostDesc.innerText = "Se o técnico precisar mexer no mouse/teclado, baixe e execute o Ativador Rápido.";
+          hostDesc.innerText = "Se o técnico precisar mexer no mouse/teclado ou desenhar sobre o Windows, abra o Ativador Rápido.";
         }
       }
 
@@ -1956,6 +2116,19 @@ try {
           body: JSON.stringify(cmd)
         });
       } catch (e) {}
+    }
+
+    function queueBridgeDrawSegment(x1, y1, x2, y2) {
+      if (!isLocalBridgeOnline) return;
+      pendingBridgeDrawSegments.push({ x1, y1, x2, y2 });
+      if (!bridgeDrawFlushTimer) {
+        bridgeDrawFlushTimer = setTimeout(() => {
+          bridgeDrawFlushTimer = null;
+          if (!pendingBridgeDrawSegments.length) return;
+          const batch = pendingBridgeDrawSegments.splice(0, pendingBridgeDrawSegments.length);
+          forwardCommandToLocalBridge({ action: 'draw_batch', segments: batch });
+        }, 35);
+      }
     }
 
     // -------------------------------------------------------------
@@ -2677,6 +2850,10 @@ try {
         }
       } else if (msg.type === 'draw') {
         drawSegmentOnCanvas(msg.x1, msg.y1, msg.x2, msg.y2);
+        if (currentRole === 'host') {
+          showHostDrawNotice();
+          queueBridgeDrawSegment(msg.x1, msg.y1, msg.x2, msg.y2);
+        }
       } else if (msg.type === 'clear_draw') {
         clearRemoteDrawings(false);
       } else if (msg.type === 'bridge_status') {
@@ -2686,7 +2863,7 @@ try {
         if (currentRole === 'tech' && isRemoteBridgeOnline !== wasOnline) {
           showToast(
             isRemoteBridgeOnline
-              ? "Cliente ativou o Controle Real! Mouse e Teclado liberados."
+              ? "Cliente ativou o Controle Real! Mouse, Teclado, Ponteiro e Desenho liberados."
               : "Controle Real desativado no cliente.",
             isRemoteBridgeOnline ? "success" : "info"
           );
@@ -2828,7 +3005,10 @@ try {
       const videoEl = document.getElementById('remoteVideo');
 
       if (window.ResizeObserver) {
-        const ro = new ResizeObserver(() => syncVideoOverlayBounds());
+        const ro = new ResizeObserver(() => {
+          if (currentRole === 'tech') syncVideoOverlayBounds();
+          else resizeDrawCanvas();
+        });
         if (stage) ro.observe(stage);
         if (videoEl) ro.observe(videoEl);
       }
@@ -2867,9 +3047,12 @@ try {
       layer.addEventListener('mousemove', (e) => {
         const pt = getRelativeCoords(e, layer);
         if (activeTechTool === 'draw' && isDrawing && lastDrawPt) {
-          drawSegmentOnCanvas(lastDrawPt.x, lastDrawPt.y, pt.x, pt.y);
-          sendDataMessage({ type: 'draw', x1: lastDrawPt.x, y1: lastDrawPt.y, x2: pt.x, y2: pt.y });
-          lastDrawPt = pt;
+          const dist = Math.hypot(pt.x - lastDrawPt.x, pt.y - lastDrawPt.y);
+          if (dist >= 0.005) {
+            drawSegmentOnCanvas(lastDrawPt.x, lastDrawPt.y, pt.x, pt.y);
+            sendDataMessage({ type: 'draw', x1: lastDrawPt.x, y1: lastDrawPt.y, x2: pt.x, y2: pt.y });
+            lastDrawPt = pt;
+          }
         } else if (activeTechTool === 'control') {
           const now = Date.now();
           if (now - lastMoveSentAt > 20) {
@@ -2898,21 +3081,45 @@ try {
         }
       });
 
-      window.addEventListener('resize', syncVideoOverlayBounds);
+      window.addEventListener('resize', () => {
+        if (currentRole === 'tech') syncVideoOverlayBounds();
+        else resizeDrawCanvas();
+      });
     }
 
     function resizeDrawCanvas() {
       const canvas = document.getElementById('drawCanvas');
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      canvas.width = Math.round(rect.width) || 800;
-      canvas.height = Math.round(rect.height) || 500;
+      const targetW = Math.round(rect.width) || 800;
+      const targetH = Math.round(rect.height) || 500;
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+        redrawAllStoredSegments();
+      }
+    }
+
+    function redrawAllStoredSegments() {
+      const canvas = document.getElementById('drawCanvas');
+      if (!canvas || !drawSegmentsHistory.length) return;
+      const ctx = canvas.getContext('2d');
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      for (const seg of drawSegmentsHistory) {
+        ctx.beginPath();
+        ctx.moveTo(seg.x1 * canvas.width, seg.y1 * canvas.height);
+        ctx.lineTo(seg.x2 * canvas.width, seg.y2 * canvas.height);
+        ctx.stroke();
+      }
     }
 
     function drawSegmentOnCanvas(x1, y1, x2, y2) {
+      drawSegmentsHistory.push({ x1, y1, x2, y2 });
       const canvas = document.getElementById('drawCanvas');
       if (!canvas) return;
-      if (canvas.width === 0) resizeDrawCanvas();
+      if (canvas.width === 0 || canvas.height === 0) resizeDrawCanvas();
       const ctx = canvas.getContext('2d');
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 3.5;
@@ -2923,11 +3130,37 @@ try {
       ctx.stroke();
     }
 
+    function showHostDrawNotice() {
+      const banner = document.getElementById('hostDrawBanner');
+      const sub = document.getElementById('hostDrawSubtext');
+      if (banner) banner.classList.remove('hidden');
+      if (sub) {
+        sub.innerText = isLocalBridgeOnline
+          ? "Traços visíveis diretamente sobre a sua tela do Windows."
+          : "Traços visíveis nesta aba. Abra o Ativador (.bat) para ver sobre o Windows.";
+      }
+    }
+
+    function hideHostDrawNotice() {
+      const banner = document.getElementById('hostDrawBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
     window.clearRemoteDrawings = function(broadcast = false) {
+      drawSegmentsHistory = [];
+      pendingBridgeDrawSegments = [];
+      if (bridgeDrawFlushTimer) {
+        clearTimeout(bridgeDrawFlushTimer);
+        bridgeDrawFlushTimer = null;
+      }
       const canvas = document.getElementById('drawCanvas');
       if (canvas) {
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      hideHostDrawNotice();
+      if (currentRole === 'host' && isLocalBridgeOnline) {
+        forwardCommandToLocalBridge({ action: 'clear_draw' });
       }
       if (broadcast) sendDataMessage({ type: 'clear_draw' });
     };
@@ -3209,6 +3442,7 @@ try {
       document.getElementById('hostPreviewOverlay').classList.add('hidden');
       const hostPtrBanner = document.getElementById('hostPointerBanner');
       if (hostPtrBanner) hostPtrBanner.classList.add('hidden');
+      hideHostDrawNotice();
       document.getElementById('videoPlaceholder').classList.remove('hidden');
 
       if (signalingMode === 'cloud' && !isRestrictedPreview() && (!peer || peer.destroyed || peer.disconnected)) {
